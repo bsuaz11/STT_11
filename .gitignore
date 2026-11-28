@@ -10,3 +10,10 @@ sessions/
 
 # Secrets — your team token. NEVER commit this.
 .env
+
+# Week-8 history (≈430 MB of Parquet; re-download from the course page)
+week8/
+
+# Week 8 homework: regenerable and large (homework_8/train.py rebuilds both)
+homework_8/cache/
+homework_8/results/oos_predictions.parquet

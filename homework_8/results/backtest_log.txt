@@ -1,0 +1,45 @@
+logreg: 643 out-of-sample sessions through the Week 4 backtester (fee 10 bps a side, latency 1 tick, sweep fills)
+{
+  "sessions": 643,
+  "net_pnl": 1041945.5989700009,
+  "pnl_per_session": 1620.44416636081,
+  "sd_per_session": 456.9027513499581,
+  "sharpe_session": 3.546584391477332,
+  "sharpe_ann": 56.30028182131419,
+  "max_drawdown": 163.64954000001308,
+  "fees": 176554.87103,
+  "entries_per_session": 16.31881804043546,
+  "fills": 28865,
+  "positive_sessions": 1.0,
+  "worst_session": 766.6771299999818,
+  "worst_intra_session_dd": 239.1029300000373
+}
+  fold 1: 108 sessions, net $+173,068, $+1,602/session, Sharpe +3.61, max DD $117
+  fold 2: 107 sessions, net $+172,219, $+1,610/session, Sharpe +3.38, max DD $114
+  fold 3: 107 sessions, net $+174,082, $+1,627/session, Sharpe +3.63, max DD $121
+  fold 4: 107 sessions, net $+180,645, $+1,688/session, Sharpe +3.59, max DD $125
+  fold 5: 107 sessions, net $+170,833, $+1,597/session, Sharpe +3.47, max DD $113
+  fold 6: 107 sessions, net $+171,099, $+1,599/session, Sharpe +3.58, max DD $164
+  /Users/brettsuazo/STT_Base/STT_11/homework_8/results/equity_curve.png
+logreg: 643 out-of-sample sessions through the Week 4 backtester (fee 10 bps a side, latency 2 tick, sweep fills)
+{
+  "sessions": 643,
+  "net_pnl": 196920.35688000027,
+  "pnl_per_session": 306.25249903577026,
+  "sd_per_session": 262.56929367897027,
+  "sharpe_session": 1.1663682936596889,
+  "sharpe_ann": 18.51552265280575,
+  "max_drawdown": 304.06231999996817,
+  "fees": 90926.42311999999,
+  "entries_per_session": 23.237947122861588,
+  "fills": 12519,
+  "positive_sessions": 1.0,
+  "worst_session": 19.006160000004456,
+  "worst_intra_session_dd": 224.46620999996958
+}
+  fold 1: 108 sessions, net $+30,998, $+287/session, Sharpe +1.14, max DD $271
+  fold 2: 107 sessions, net $+33,775, $+316/session, Sharpe +1.16, max DD $277
+  fold 3: 107 sessions, net $+35,067, $+328/session, Sharpe +1.19, max DD $288
+  fold 4: 107 sessions, net $+33,136, $+310/session, Sharpe +1.23, max DD $304
+  fold 5: 107 sessions, net $+34,447, $+322/session, Sharpe +1.14, max DD $269
+  fold 6: 107 sessions, net $+29,497, $+276/session, Sharpe +1.13, max DD $299

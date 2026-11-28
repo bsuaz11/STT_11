@@ -1,0 +1,114 @@
+{
+  "leakage_gap_hgb": {
+    "log_loss": {
+      "shuffled_kfold": 0.006016285698343882,
+      "walk_forward": 0.006214622064004832,
+      "gap": -0.00019833636566094978
+    },
+    "roc_auc": {
+      "shuffled_kfold": 0.9992654474426524,
+      "walk_forward": 0.9992463911176274,
+      "gap": 1.90563250250797e-05
+    },
+    "accuracy": {
+      "shuffled_kfold": 0.9975193030604665,
+      "walk_forward": 0.9975073734242694,
+      "gap": 1.1929636197116622e-05
+    },
+    "ic": {
+      "shuffled_kfold": 0.24775674877297216,
+      "walk_forward": 0.2236945242901475,
+      "gap": 0.024062224482824662
+    },
+    "hit_rate": {
+      "shuffled_kfold": 0.85277847264161,
+      "walk_forward": 0.84875381357864,
+      "gap": 0.004024659062970004
+    },
+    "net_bps_per_trade": {
+      "shuffled_kfold": 65.58410326099717,
+      "walk_forward": 64.24223094765644,
+      "gap": 1.3418723133407298
+    },
+    "trade_rate": {
+      "shuffled_kfold": 0.00852760943462121,
+      "walk_forward": 0.008562686248405723,
+      "gap": -3.5076813784512204e-05
+    }
+  },
+  "leakage_gap_logreg": {
+    "log_loss": {
+      "shuffled_kfold": 0.02573294145959859,
+      "walk_forward": 0.02574434504523375,
+      "gap": -1.140358563515853e-05
+    },
+    "roc_auc": {
+      "shuffled_kfold": 0.8803841323995699,
+      "walk_forward": 0.8811862517475748,
+      "gap": -0.0008021193480048927
+    },
+    "accuracy": {
+      "shuffled_kfold": 0.9961731685645066,
+      "walk_forward": 0.9961857124893466,
+      "gap": -1.2543924840069387e-05
+    },
+    "ic": {
+      "shuffled_kfold": 0.23578378367010322,
+      "walk_forward": 0.2338914227977713,
+      "gap": 0.0018923608723319107
+    },
+    "hit_rate": {
+      "shuffled_kfold": 0.9792634119338005,
+      "walk_forward": 0.9792449370262041,
+      "gap": 1.8474907596433e-05
+    },
+    "net_bps_per_trade": {
+      "shuffled_kfold": 104.58173615898919,
+      "walk_forward": 104.19566018040587,
+      "gap": 0.386075978583321
+    },
+    "trade_rate": {
+      "shuffled_kfold": 0.005898355852948453,
+      "walk_forward": 0.005899072076261798,
+      "gap": -7.162233133448104e-07
+    }
+  },
+  "shuffled_label_control": {
+    "model": "logreg",
+    "accuracy": 0.9905298153799684,
+    "accuracy_sd": 4.4696526470936406e-05,
+    "precision": 0.0,
+    "precision_sd": 0.0,
+    "recall": 0.0,
+    "recall_sd": 0.0,
+    "f1": 0.0,
+    "f1_sd": 0.0,
+    "roc_auc": 0.4215315709660657,
+    "roc_auc_sd": 0.06552335860611867,
+    "log_loss": 0.060330458698754225,
+    "log_loss_sd": 0.00041223970632700633,
+    "ic": -0.03545418327292927,
+    "ic_sd": 0.19217404071378064,
+    "hit_rate": NaN,
+    "hit_rate_sd": NaN,
+    "trade_rate": 0.0,
+    "trade_rate_sd": 0.0,
+    "trades_per_session": 0.0,
+    "trades_per_session_sd": 0.0,
+    "net_bps_per_trade": 0.0,
+    "net_bps_per_trade_sd": 0.0,
+    "pnl_per_session": 0.0,
+    "pnl_per_session_sd": 0.0,
+    "sharpe_session": 0.0,
+    "sharpe_session_sd": 0.0,
+    "sharpe_ann": 0.0,
+    "sharpe_ann_sd": 0.0,
+    "turnover_per_session": 0.0,
+    "turnover_per_session_sd": 0.0,
+    "max_drawdown": 0.0,
+    "max_drawdown_sd": 0.0,
+    "net_pnl": 0.0,
+    "net_pnl_sd": 0.0,
+    "folds_positive": 0
+  }
+}
