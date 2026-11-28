@@ -1,0 +1,33 @@
+{
+  "seed": 1,
+  "ticks": 1400,
+  "starting_shares": "0",
+  "pnl": 713.96,
+  "fees": 137.9,
+  "orders": 18,
+  "max_position": 46,
+  "rejects": {},
+  "log_counts": {
+    "ML model": 9,
+    "ML tick": 1,
+    "ML fill": 20,
+    "ML exit": 10,
+    "ML drift": 1
+  },
+  "ml_summary": "ml model: 106 calls, rolling hit 0.56 (27), tick \u00b5s p50 698 p99 2592 max 6686 (budget 2000, over 3)",
+  "ml_status": "model",
+  "first_lines": [
+    "ML model v1 loaded: logreg, 15 features, trained through session 0999 tick 2385, walk-forward hit 0.98, Sharpe/session 3.58",
+    "ML tick took 2592 \u00b5s (budget 2000 \u00b5s), 1 times so far",
+    "ML model: sell 75 NVDA @ 132.58 (p short/flat/long 0.96/0.04/0.00)",
+    "ML fill: sell 40 NVDA @ 132.71",
+    "ML exit: buy 40 NVDA @ 131.85 (held 10 ticks)",
+    "ML fill: buy 40 NVDA @ 131.59",
+    "ML model: sell 46 AAPL @ 217.19 (p short/flat/long 1.00/0.00/0.00)",
+    "ML fill: sell 25 AAPL @ 217.41",
+    "ML fill: sell 21 AAPL @ 217.26",
+    "ML model: sell 24 MSFT @ 403.94 (p short/flat/long 1.00/0.00/0.00)",
+    "ML fill: sell 24 MSFT @ 404.34",
+    "ML model: sell 78 NVDA @ 128.16 (p short/flat/long 1.00/0.00/0.00)"
+  ]
+}

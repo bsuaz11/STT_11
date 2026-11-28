@@ -8,6 +8,9 @@ Every seat runs this file; TEAM_ID picks what it does (SEAT_ROLES below).
     ipo      bid in IPO bookbuilds and manage the allocation once it lists
     leadlag  trade the week-8 hidden links (team/leadlag.py): after a big
              leader move, an order on its follower before the echo lands
+    ml       the Week 8 homework model (team/ml_signal.py): a versioned
+             scaler+classifier artifact loaded once at start-up; every 5
+             ticks it calls long / short / nothing per symbol, held 10 ticks
 
 Orders go out as IOC. Whatever a role wants passes through gate() in
 TakerBot._place_order, the one place orders leave the bot, so a role cannot
@@ -56,6 +59,7 @@ from team.common import (
 )
 from team.config import CAPITAL
 from team.leadlag import LeadLagSignal
+from team.ml_signal import MLSignal
 from team.risk import TRADER_LIMITS, RiskManager
 from team.venues import (
     MAX_SECONDARY,
@@ -75,7 +79,7 @@ logger = logging.getLogger(__name__)
 
 # ── Seats ────────────────────────────────────────────────────────────────
 SEAT_ROLES = {
-    "stt_11_trader_1": {"signal", "probe", "ipo", "leadlag"},
+    "stt_11_trader_1": {"signal", "probe", "ipo", "leadlag", "ml"},
     "stt_11_trader_2": {"signal", "probe", "ipo", "leadlag"},
 }
 # Seats sharing the team's room in one symbol. Week 7 runs trader_1 alone;
@@ -130,6 +134,12 @@ VENUE_MSGS_PER_SEC = 4        # per extra venue (each venue meters its own quota
 # The probe keeps the primary in use (orders on both venues) at minimum cost:
 # one share while the primary's fee is punitive.
 PROBE_PUNITIVE_SHARES = 1
+
+# ── ML (Week 8 homework: models/signal_v1.*) ─────────────────────────────
+ML_NOTIONAL = float(os.environ.get("ML_NOTIONAL", "10000"))   # $ a trade, as in the walk-forward
+ML_MAX_OPEN = 4               # ML positions open at once
+ML_SLIP_BPS = 10              # IOC limit this far through the touch
+ML_FEE_SLACK = 1.5            # stand aside if the route's taker fee > this × the fee trained on
 
 # ── IPO ──────────────────────────────────────────────────────────────────
 # Each seat bids this share of its cash at the top of the range (the sure
@@ -266,6 +276,11 @@ class MyTrader(Trader):
         self._ll_rets: dict[str, float] = {}      # leader -> log return since the last step
         self._ll_queue: list = []                 # leadlag orders waiting for the quota
         self._ll_tick = -1
+        # ML role: the artifact is loaded HERE, once; on_tick only does arithmetic.
+        self.ml = MLSignal() if "ml" in self.roles else None
+        self._ml_open: dict[str, dict] = {}       # symbol -> {side, held, exit_at, sent_at}
+        self._ml_queue: list = []                 # intents waiting for the one-order-per-tick slot
+        self._ml_fee_warned = False
         self._event_t0: float | None = None       # server tick of the opening cross (t0)
         # Venues: the primary's state is kept here; TakerBot adds the others.
         self.venue_primary = VenueState("primary", primary=True)
@@ -349,6 +364,7 @@ class MyTrader(Trader):
         return (self._flash_order(market, portfolio)
                 or self._signal_order(market, portfolio)
                 or self._leadlag_order(market, portfolio)
+                or self._ml_order(market, portfolio)
                 or self._listing_exit(market, portfolio)
                 or self._probe_order(market, portfolio))
 
@@ -368,6 +384,7 @@ class MyTrader(Trader):
             halted |= {s for s in fol if self.risk.resume.blocks(s, self.clock.now(), *touch[s])}
             probe = self._probe.symbol if self._probe is not None and self._probe.phase != "done" else None
             busy = {s for s in fol if s in self.signal.plans or s in self._flash or s == probe
+                    or s in self._ml_open
                     or s in self.risk.book.cooldown and self.risk.book.cooldown[s] > self.clock.now()}
             orders = self.leadlag.step(tick, self._ref, touch, halted, portfolio.positions,
                                        rets=rets, busy=busy)
@@ -384,6 +401,83 @@ class MyTrader(Trader):
             self._mark_pending(o.symbol)
             logger.info("LEADLAG %s: %s %d %s @ %.2f", o.reason, o.side, o.quantity, o.symbol, o.price)
             return Signal(symbol=o.symbol, side=o.side, quantity=o.quantity, price=o.price)
+        return None
+
+    # ── Role: ml (Week 8 homework model) ────────────────────────────────
+    def ml_on_book(self, symbol: str, bids: list, asks: list, ref_price: float) -> None:
+        """Every primary snapshot: the O(1) feature update (no prediction here)."""
+        if self.ml is None or self._event_t0 is None or symbol in SKIP_SYMBOLS:
+            return
+        self.ml.on_snapshot(int(self.clock.now() - self._event_t0), symbol, bids, asks, ref_price)
+
+    def _ml_order(self, market: MarketData, portfolio: Portfolio) -> Signal | None:
+        """Exits on the k-th tick after entry first; then the model's calls.
+        MLSignal.decide() is pure; every order still goes through gate()."""
+        if self.ml is None:
+            return None
+        now = self.clock.now()
+        for sym, tr in list(self._ml_open.items()):
+            if tr["held"] == 0:                   # entry never filled: forget it
+                if now > tr["sent_at"] + PENDING_TICKS and not self._is_pending(sym):
+                    del self._ml_open[sym]
+                continue
+            if now < tr["exit_at"] or self._is_pending(sym) or self.halts.is_halted(sym):
+                continue
+            # Undo exactly the role's own shares: the seat may also hold the
+            # engine's share grant or another role's position in this name.
+            # (A stop that flattens the name ends the ML trade first:
+            # _end_strategies.)
+            qty = min(abs(tr["held"]), MAX_ORDER_SHARES)
+            bid, ask = market.best_bid(sym), market.best_ask(sym)
+            if tr["held"] > 0 and bid:
+                side, px = "sell", round(bid * (1 - SLIP_BPS / 1e4), 2)
+            elif tr["held"] < 0 and ask:
+                side, px = "buy", round(ask * (1 + SLIP_BPS / 1e4), 2)
+            else:
+                continue
+            self._mark_pending(sym)
+            logger.info("ML exit: %s %d %s @ %.2f (held %d ticks)", side, qty, sym, px,
+                        int(now - tr["exit_at"] + self.ml.k))
+            return Signal(symbol=sym, side=side, quantity=qty, price=px)
+
+        rel = now - (self._event_t0 or 0.0)
+        fresh = [i for i in self.ml.decide()]
+        self._ml_queue = [i for i in self._ml_queue if i.row_tick >= rel - 1] + fresh
+        while self._ml_queue:
+            it = self._ml_queue.pop(0)
+            sym = it.symbol
+            if it.row_tick < rel - 1:             # the edge is gone a tick later
+                continue
+            if self.route_fee() > self.ml.fee * ML_FEE_SLACK:
+                if not self._ml_fee_warned:
+                    logger.warning("ML standing aside: route taker fee %.0f bps > %.0f bps trained on",
+                                   self.route_fee() * 1e4, self.ml.fee * 1e4)
+                    self._ml_fee_warned = True
+                self._ml_queue.clear()
+                return None
+            busy = (sym in self._ml_open or sym in self.signal.plans or sym in self._flash
+                    or sym in self.leadlag.trades
+                    or (self._probe is not None and self._probe.symbol == sym and self._probe.phase != "done"))
+            if (busy or len(self._ml_open) >= ML_MAX_OPEN or self.halts.is_halted(sym)
+                    or self._is_pending(sym)
+                    or (it.side == "sell" and (not self._shorts_ok or sym in self._ssr))):
+                continue
+            bid, ask = market.best_bid(sym), market.best_ask(sym)
+            if not (bid and ask):
+                continue
+            if it.side == "buy":
+                px = round(ask * (1 + ML_SLIP_BPS / 1e4), 2)
+            else:
+                px = round(bid * (1 - ML_SLIP_BPS / 1e4), 2)
+            qty = min(MAX_ORDER_SHARES, int(ML_NOTIONAL / px))
+            if qty <= 0:
+                continue
+            self._mark_pending(sym)
+            self._ml_open[sym] = {"side": it.side, "held": 0, "sent_at": now,
+                                  "exit_at": now + self.ml.k}
+            logger.info("ML %s: %s %d %s @ %.2f (p short/flat/long %.2f/%.2f/%.2f)", it.source,
+                        it.side, qty, sym, px, *it.p)
+            return Signal(symbol=sym, side=it.side, quantity=qty, price=px)
         return None
 
     def _best_touch(self, sym: str, market: MarketData) -> tuple[float | None, float | None]:
@@ -707,7 +801,7 @@ class MyTrader(Trader):
     def _seat_caps(self, sym: str) -> tuple[int, int]:
         """(most shares long, most shares short) THIS seat may hold in sym.
         All signal seats plus the broker fit inside limit − buffer."""
-        if "signal" in self.roles:
+        if "signal" in self.roles or "ml" in self.roles:   # ml: up to ML_NOTIONAL a name
             cap = max(0, (self._limit - POSITION_BUFFER - BROKER_MAX_SHARES) // SIGNAL_SEATS)
             return cap, cap
         return (PROBE_SHARES if "probe" in self.roles else 0), 0
@@ -772,6 +866,8 @@ class MyTrader(Trader):
         if sym in self.leadlag.trades:
             self.leadlag.end(sym, int(self.clock.now()))
             ended.append("lead-lag trade")
+        if self._ml_open.pop(sym, None) is not None:
+            ended.append("ml trade")
         if ended:
             logger.warning("%s %s: ended the %s", why, sym, ", ".join(ended))
             self._save_state()
@@ -883,9 +979,10 @@ class MyTrader(Trader):
             return
         self._stats_at = now
         sent = self.msgs_sent
-        logger.info("STATS quota: %d orders sent, %d RATE_LIMITED (%.1f%%) | hot path: %s | %s | %s | venues: %s",
+        logger.info("STATS quota: %d orders sent, %d RATE_LIMITED (%.1f%%) | hot path: %s | %s | %s | %s | venues: %s",
                     sent, self.rate_limited, 100 * self.rate_limited / max(1, sent + self.rate_limited),
                     self.hot.report(), self.flash_summary(), self.leadlag.summary(),
+                    self.ml.summary() if self.ml is not None else "ml off",
                     ", ".join(f"{v.name} {v.orders} orders ({v.taker * 1e4:.0f} bps"
                               f"{'' if v.primary or v.connected else ', down'})"
                               for v in [self.venue_primary] + [lk.state for lk in self.venue_links]))
@@ -949,6 +1046,10 @@ class MyTrader(Trader):
         else:                                     # all sticky until the next open
             self._event_t0 = self.clock.now()
             self.leadlag.new_session()
+            if self.ml is not None:
+                self.ml.new_session()
+            self._ml_open.clear()
+            self._ml_queue.clear()
             self._state_loaded = True
             self.signal.plans.clear()
             self._listings.clear()
@@ -1058,6 +1159,9 @@ class MyTrader(Trader):
             self._save_state()
         elif self.leadlag.on_fill(symbol, side, quantity, price):
             logger.info("LEADLAG fill: %s %d %s @ %.2f", side, quantity, symbol, price)
+        elif symbol in self._ml_open:
+            self._ml_open[symbol]["held"] += quantity if side == "buy" else -quantity
+            logger.info("ML fill: %s %d %s @ %.2f", side, quantity, symbol, price)
         elif ft is not None:
             ft.on_fill(side, quantity, price)
             row = getattr(ft, "row", {})
@@ -1095,6 +1199,9 @@ class MyTrader(Trader):
         elif event == "CALENDAR_EVENT" and isinstance(data.get("pct"), (int, float)):
             self.leadlag.on_print(int(data.get("tick") or self.clock.now()), data.get("affected"),
                                   bool(data.get("market_wide")))
+            if self.ml is not None and self._event_t0 is not None:
+                self.ml.on_print(int(self.clock.now() - self._event_t0), float(data["pct"]),
+                                 data.get("affected"), bool(data.get("market_wide")))
             for sym in data.get("affected") or []:
                 self._on_print(sym, float(data["pct"]))
         elif event == "SHOCK":                    # teacher-injected: target price per symbol
@@ -1268,6 +1375,7 @@ class TakerBot(_AdaptedTraderBot):
             owner = self._owner
             owner.venue_primary.on_book(snapshot.symbol, snapshot.bids, snapshot.asks, snapshot.ref_price)
             owner.on_book(snapshot.symbol, snapshot.ref_price)
+            owner.ml_on_book(snapshot.symbol, snapshot.bids, snapshot.asks, snapshot.ref_price)
             # A fresh book in a symbol we are fading: decide now, not at the
             # next 0.5 s tick (the flash is over in ~2 s).
             if snapshot.symbol in owner._flash and not self._acting and self._session_open:

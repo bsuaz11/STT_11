@@ -1,0 +1,41 @@
+ML model v1 loaded: logreg, 15 features, trained through session 0999 tick 2385, walk-forward hit 0.98, Sharpe/session 3.58
+ML tick took 2592 µs (budget 2000 µs), 1 times so far
+ML model: sell 75 NVDA @ 132.58 (p short/flat/long 0.96/0.04/0.00)
+ML fill: sell 40 NVDA @ 132.71
+ML exit: buy 40 NVDA @ 131.85 (held 10 ticks)
+ML fill: buy 40 NVDA @ 131.59
+ML model: sell 46 AAPL @ 217.19 (p short/flat/long 1.00/0.00/0.00)
+ML fill: sell 25 AAPL @ 217.41
+ML fill: sell 21 AAPL @ 217.26
+ML model: sell 24 MSFT @ 403.94 (p short/flat/long 1.00/0.00/0.00)
+ML fill: sell 24 MSFT @ 404.34
+ML model: sell 78 NVDA @ 128.16 (p short/flat/long 1.00/0.00/0.00)
+ML fill: sell 40 NVDA @ 128.29
+ML model: sell 35 TSLA @ 281.20 (p short/flat/long 0.81/0.19/0.00)
+ML fill: sell 35 TSLA @ 281.48
+ML exit: buy 46 AAPL @ 212.85 (held 10 ticks)
+ML fill: buy 40 AAPL @ 212.43
+ML exit: buy 6 AAPL @ 213.70 (held 11 ticks)
+ML fill: buy 6 AAPL @ 213.27
+ML exit: buy 24 MSFT @ 396.78 (held 11 ticks)
+ML fill: buy 24 MSFT @ 395.99
+ML exit: buy 40 NVDA @ 126.76 (held 11 ticks)
+ML fill: buy 25 NVDA @ 126.51
+ML exit: buy 15 NVDA @ 127.08 (held 12 ticks)
+ML fill: buy 15 NVDA @ 126.83
+ML exit: buy 35 TSLA @ 279.77 (held 10 ticks)
+ML fill: buy 28 TSLA @ 279.21
+ML fill: buy 7 TSLA @ 279.66
+ML model: buy 15 NFLX @ 650.23 (p short/flat/long 0.00/0.00/1.00)
+ML fill: buy 15 NFLX @ 649.58
+ML exit: sell 15 NFLX @ 648.41 (held 10 ticks)
+ML fill: sell 15 NFLX @ 649.71
+ML model: buy 15 NFLX @ 651.48 (p short/flat/long 0.00/0.00/1.00)
+ML fill: buy 15 NFLX @ 650.83
+ML exit: sell 15 NFLX @ 648.85 (held 10 ticks)
+ML fill: sell 15 NFLX @ 650.15
+ML drift monitor: rolling hit rate 0.60 over 25 calls (walk-forward 0.98)
+ML model: buy 15 NFLX @ 651.84 (p short/flat/long 0.00/0.02/0.98)
+ML fill: buy 15 NFLX @ 651.19
+ML exit: sell 15 NFLX @ 648.59 (held 10 ticks)
+ML fill: sell 15 NFLX @ 649.89

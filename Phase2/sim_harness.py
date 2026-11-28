@@ -171,6 +171,9 @@ class SeatBot(SimBot):
             t.on_open({"scenario": arena.scenario.to_dict(), "tick": tick})
         for sym in arena.symbols:
             t.on_book(sym, arena.ref(sym))
+            bid, ask = arena.best_bid(sym), arena.best_ask(sym)   # the ml role's O(1) features
+            t.ml_on_book(sym, [[bid, arena.best_size(sym, "bid")]] if bid else [],
+                         [[ask, arena.best_size(sym, "ask")]] if ask else [], arena.ref(sym))
         for ev in self.schedule:                # leak > 0 only
             if not ev["done"] and tick >= ev["tick"] - self.leak:
                 ev["done"] = True

@@ -1,0 +1,7 @@
+{
+  "artifact sha256": "OK",
+  "feature code unchanged": "OK",
+  "same training data": "OK",
+  "reloaded predictions": "OK",
+  "refit from scratch, same seed": "OK"
+}

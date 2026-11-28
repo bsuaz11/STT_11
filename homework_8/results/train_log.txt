@@ -1,0 +1,126 @@
+  features: sessions 0000..0049 -> 233,687 rows
+  features: sessions 0050..0099 -> 467,466 rows
+  features: sessions 0100..0149 -> 701,109 rows
+  features: sessions 0150..0199 -> 934,759 rows
+  features: sessions 0200..0249 -> 1,168,433 rows
+  features: sessions 0500..0549 -> 1,402,489 rows
+  features: sessions 0550..0599 -> 1,636,255 rows
+  features: sessions 0600..0649 -> 1,870,014 rows
+  features: sessions 0650..0699 -> 2,103,915 rows
+  features: sessions 0700..0749 -> 2,337,769 rows
+  features: sessions 0750..0799 -> 2,571,682 rows
+  features: sessions 0800..0849 -> 2,805,726 rows
+  features: sessions 0850..0899 -> 3,039,422 rows
+  features: sessions 0900..0949 -> 3,273,227 rows
+  features: sessions 0950..0999 -> 3,507,079 rows
+
+3,507,079 rows, 750 sessions (0..999), class rates short/flat/long [0.0049, 0.9905, 0.0046]
+
+X.std(0) before training:
+ret_1          2.7617
+ret_5          9.6320
+ret_20        25.5120
+mark_ret_1     2.1587
+mark_ret_5     8.7850
+mark_gap       3.4932
+ema_gap       11.6159
+rsi_14         0.6600
+macd_hist      1.8310
+boll_z         1.5089
+rvol_20        2.8519
+spread_bps    13.4235
+imb_1          0.0959
+news          21.7646
+tod            0.2838
+
+Walk-forward: TimeSeriesSplit(n_splits=6, gap=200 rows)
+  fold 1: train rows 0..500812 (sessions ..107), test rows 501013..1002023 (sessions 107..214)
+  fold 2: train rows 0..1001823 (sessions ..214), test rows 1002024..1503034 (sessions 214..571)
+  fold 3: train rows 0..1502834 (sessions ..571), test rows 1503035..2004045 (sessions 571..678)
+  fold 4: train rows 0..2003845 (sessions ..678), test rows 2004046..2505056 (sessions 678..785)
+  fold 5: train rows 0..2504856 (sessions ..785), test rows 2505057..3006067 (sessions 785..892)
+  fold 6: train rows 0..3005867 (sessions ..892), test rows 3006068..3507078 (sessions 892..999)
+
+Baselines
+    always_up  fold 1: logloss 0.0599 auc 0.500 trades 501011 net $-21,233,382 sharpe -15.04 (0s)
+    always_up  fold 2: logloss 0.0601 auc 0.500 trades 501011 net $-21,383,294 sharpe -14.85 (0s)
+    always_up  fold 3: logloss 0.0602 auc 0.500 trades 501011 net $-21,341,983 sharpe -15.33 (0s)
+    always_up  fold 4: logloss 0.0605 auc 0.500 trades 501011 net $-21,414,509 sharpe -13.87 (0s)
+    always_up  fold 5: logloss 0.0599 auc 0.500 trades 501011 net $-21,282,728 sharpe -12.86 (0s)
+    always_up  fold 6: logloss 0.0602 auc 0.500 trades 501011 net $-21,319,492 sharpe -11.32 (0s)
+    momentum   fold 1: logloss 0.0595 auc 0.544 trades 501011 net $-19,976,411 sharpe -16.14 (0s)
+    momentum   fold 2: logloss 0.0596 auc 0.548 trades 501011 net $-19,966,731 sharpe -16.50 (0s)
+    momentum   fold 3: logloss 0.0597 auc 0.562 trades 501011 net $-19,960,177 sharpe -16.65 (0s)
+    momentum   fold 4: logloss 0.0600 auc 0.558 trades 501011 net $-19,972,465 sharpe -14.55 (0s)
+    momentum   fold 5: logloss 0.0595 auc 0.549 trades 501011 net $-19,988,248 sharpe -13.40 (0s)
+    momentum   fold 6: logloss 0.0597 auc 0.556 trades 501011 net $-19,957,240 sharpe -11.77 (0s)
+    do_nothing fold 1: logloss 0.0599 auc 0.500 trades      0 net $         +0 sharpe +0.00 (0s)
+    do_nothing fold 2: logloss 0.0601 auc 0.500 trades      0 net $         +0 sharpe +0.00 (0s)
+    do_nothing fold 3: logloss 0.0602 auc 0.500 trades      0 net $         +0 sharpe +0.00 (0s)
+    do_nothing fold 4: logloss 0.0605 auc 0.500 trades      0 net $         +0 sharpe +0.00 (0s)
+    do_nothing fold 5: logloss 0.0599 auc 0.500 trades      0 net $         +0 sharpe +0.00 (0s)
+    do_nothing fold 6: logloss 0.0602 auc 0.500 trades      0 net $         +0 sharpe +0.00 (0s)
+
+Model ladder
+    logreg     fold 1: logloss 0.0258 auc 0.881 trades   2935 net $   +303,925 sharpe +3.75 (2s)
+    logreg     fold 2: logloss 0.0259 auc 0.880 trades   2954 net $   +308,732 sharpe +3.60 (3s)
+    logreg     fold 3: logloss 0.0254 auc 0.884 trades   2954 net $   +306,640 sharpe +3.51 (6s)
+    logreg     fold 4: logloss 0.0255 auc 0.882 trades   3008 net $   +320,434 sharpe +3.54 (8s)
+    logreg     fold 5: logloss 0.0259 auc 0.882 trades   2933 net $   +303,033 sharpe +3.48 (11s)
+    logreg     fold 6: logloss 0.0259 auc 0.878 trades   2949 net $   +305,098 sharpe +3.57 (11s)
+  -> logreg: KEPT (first rung)
+    tree       fold 1: logloss 0.0146 auc 0.978 trades   4438 net $   +213,404 sharpe +1.39 (5s)
+    tree       fold 2: logloss 0.0134 auc 0.977 trades   4358 net $   +266,915 sharpe +1.67 (10s)
+    tree       fold 3: logloss 0.0131 auc 0.978 trades   4222 net $   +254,595 sharpe +1.52 (16s)
+    tree       fold 4: logloss 0.0124 auc 0.978 trades   4181 net $   +287,255 sharpe +1.63 (21s)
+    tree       fold 5: logloss 0.0130 auc 0.977 trades   4450 net $   +230,526 sharpe +1.41 (27s)
+    tree       fold 6: logloss 0.0123 auc 0.977 trades   4655 net $   +248,883 sharpe +1.37 (33s)
+  -> tree: dropped (log-loss 0.01311 vs 0.02574 (better in 6/6 folds), Sharpe +1.504 vs +3.772)
+    forest     fold 1: logloss 0.0217 auc 0.987 trades   2306 net $   +238,061 sharpe +2.25 (3s)
+    forest     fold 2: logloss 0.0170 auc 0.990 trades   2520 net $   +305,009 sharpe +3.60 (7s)
+    forest     fold 3: logloss 0.0156 auc 0.994 trades   2764 net $   +305,726 sharpe +3.55 (12s)
+    forest     fold 4: logloss 0.0146 auc 0.995 trades   2834 net $   +319,731 sharpe +3.61 (16s)
+    forest     fold 5: logloss 0.0152 auc 0.991 trades   2786 net $   +302,249 sharpe +3.46 (21s)
+    forest     fold 6: logloss 0.0146 auc 0.991 trades   2936 net $   +306,623 sharpe +3.57 (26s)
+  -> forest: dropped (log-loss 0.01645 vs 0.02574 (better in 6/6 folds), Sharpe +3.299 vs +3.772)
+    hgb        fold 1: logloss 0.0072 auc 0.999 trades   4255 net $   +256,141 sharpe +2.53 (12s)
+    hgb        fold 2: logloss 0.0063 auc 0.999 trades   4281 net $   +272,615 sharpe +2.74 (26s)
+    hgb        fold 3: logloss 0.0062 auc 0.999 trades   4281 net $   +282,025 sharpe +2.68 (34s)
+    hgb        fold 4: logloss 0.0057 auc 0.999 trades   4374 net $   +294,466 sharpe +2.43 (37s)
+    hgb        fold 5: logloss 0.0061 auc 0.999 trades   4235 net $   +272,583 sharpe +2.27 (44s)
+    hgb        fold 6: logloss 0.0058 auc 0.999 trades   4314 net $   +276,143 sharpe +2.29 (53s)
+  -> hgb: dropped (log-loss 0.00621 vs 0.02574 (better in 6/6 folds), Sharpe +2.528 vs +3.772)
+    mlp        fold 1: logloss 0.0227 auc 0.950 trades   3044 net $   +303,940 sharpe +3.71 (3s)
+    mlp        fold 2: logloss 0.0187 auc 0.974 trades   3144 net $   +312,386 sharpe +3.65 (6s)
+    mlp        fold 3: logloss 0.0149 auc 0.981 trades   3154 net $   +311,828 sharpe +3.54 (12s)
+    mlp        fold 4: logloss 0.0107 auc 0.988 trades   3940 net $   +316,391 sharpe +2.21 (35s)
+    mlp        fold 5: logloss 0.0107 auc 0.990 trades   3948 net $   +264,932 sharpe +1.91 (37s)
+    mlp        fold 6: logloss 0.0105 auc 0.989 trades   4087 net $   +283,311 sharpe +1.97 (42s)
+  -> mlp: dropped (log-loss 0.01470 vs 0.02574 (better in 6/6 folds), Sharpe +2.602 vs +3.772)
+
+Leakage gap: shuffled 6-fold minus walk-forward (lab step 4)
+    hgb        shuffled fold 1: logloss 0.0056 auc 0.999 net $   +330,162
+    hgb        shuffled fold 2: logloss 0.0060 auc 0.999 net $   +326,130
+    hgb        shuffled fold 3: logloss 0.0059 auc 0.999 net $   +318,711
+    hgb        shuffled fold 4: logloss 0.0062 auc 0.999 net $   +328,363
+    hgb        shuffled fold 5: logloss 0.0062 auc 0.999 net $   +342,227
+    hgb        shuffled fold 6: logloss 0.0062 auc 0.999 net $   +315,834
+    logreg     shuffled fold 1: logloss 0.0248 auc 0.883 net $   +367,977
+    logreg     shuffled fold 2: logloss 0.0254 auc 0.882 net $   +357,587
+    logreg     shuffled fold 3: logloss 0.0258 auc 0.880 net $   +355,458
+    logreg     shuffled fold 4: logloss 0.0259 auc 0.880 net $   +359,440
+    logreg     shuffled fold 5: logloss 0.0264 auc 0.878 net $   +367,415
+    logreg     shuffled fold 6: logloss 0.0261 auc 0.879 net $   +355,572
+
+Shuffled-label control (labels permuted inside each training fold)
+    logreg     fold 1: logloss 0.0596 auc 0.517 trades      0 net $         +0 sharpe +0.00 (0s)
+    logreg     fold 2: logloss 0.0606 auc 0.375 trades      0 net $         +0 sharpe +0.00 (1s)
+    logreg     fold 3: logloss 0.0607 auc 0.409 trades      0 net $         +0 sharpe +0.00 (1s)
+    logreg     fold 4: logloss 0.0607 auc 0.396 trades      0 net $         +0 sharpe +0.00 (2s)
+    logreg     fold 5: logloss 0.0603 auc 0.348 trades      0 net $         +0 sharpe +0.00 (2s)
+    logreg     fold 6: logloss 0.0601 auc 0.485 trades      0 net $         +0 sharpe +0.00 (3s)
+
+Refit logreg on all 3,507,079 rows and save the artifact
+  /Users/brettsuazo/STT_Base/STT_11/models/signal_v1.joblib  (0.0 MB)
+
+Done in 19.0 min

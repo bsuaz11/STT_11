@@ -1,0 +1,66 @@
+
+lag=1 (honest)
+    logreg     fold 1: logloss 0.0247 auc 0.888 trades    577 net $    +62,366 sharpe +2.79 (0s)
+    logreg     fold 2: logloss 0.0256 auc 0.883 trades    589 net $    +61,827 sharpe +2.38 (1s)
+    logreg     fold 3: logloss 0.0276 auc 0.877 trades    640 net $    +68,493 sharpe +3.92 (1s)
+    logreg     fold 4: logloss 0.0265 auc 0.882 trades    574 net $    +60,772 sharpe +2.37 (2s)
+    logreg     fold 5: logloss 0.0261 auc 0.887 trades    619 net $    +66,109 sharpe +4.01 (2s)
+    logreg     fold 6: logloss 0.0257 auc 0.878 trades    568 net $    +59,248 sharpe +3.15 (2s)
+
+lag=0 (sees the entry book)
+    logreg     fold 1: logloss 0.0243 auc 0.892 trades    600 net $    +62,656 sharpe +2.79 (0s)
+    logreg     fold 2: logloss 0.0248 auc 0.887 trades    589 net $    +62,047 sharpe +2.37 (1s)
+    logreg     fold 3: logloss 0.0267 auc 0.883 trades    655 net $    +68,767 sharpe +3.94 (1s)
+    logreg     fold 4: logloss 0.0258 auc 0.884 trades    585 net $    +60,883 sharpe +2.35 (1s)
+    logreg     fold 5: logloss 0.0250 auc 0.893 trades    634 net $    +66,398 sharpe +3.99 (2s)
+    logreg     fold 6: logloss 0.0248 auc 0.889 trades    586 net $    +59,502 sharpe +3.13 (3s)
+
+lag=-1 (LEAK: sees t+1)
+    logreg     fold 1: logloss 0.0247 auc 0.887 trades    589 net $    +62,226 sharpe +2.81 (0s)
+    logreg     fold 2: logloss 0.0252 auc 0.884 trades    598 net $    +61,665 sharpe +2.38 (1s)
+    logreg     fold 3: logloss 0.0273 auc 0.881 trades    654 net $    +68,425 sharpe +3.92 (1s)
+    logreg     fold 4: logloss 0.0254 auc 0.885 trades    584 net $    +60,626 sharpe +2.37 (1s)
+    logreg     fold 5: logloss 0.0252 auc 0.890 trades    633 net $    +66,281 sharpe +3.95 (1s)
+    logreg     fold 6: logloss 0.0252 auc 0.890 trades    601 net $    +58,984 sharpe +3.07 (2s)
+
+lag=-10 (LEAK: sees t+k)
+    logreg     fold 1: logloss 0.0044 auc 0.988 trades    879 net $    +92,200 sharpe +3.05 (0s)
+    logreg     fold 2: logloss 0.0026 auc 1.000 trades    905 net $    +93,594 sharpe +2.59 (1s)
+    logreg     fold 3: logloss 0.0021 auc 1.000 trades   1002 net $   +102,613 sharpe +5.18 (1s)
+    logreg     fold 4: logloss 0.0024 auc 1.000 trades    903 net $    +93,118 sharpe +2.62 (1s)
+    logreg     fold 5: logloss 0.0026 auc 1.000 trades    948 net $   +101,524 sharpe +4.69 (1s)
+    logreg     fold 6: logloss 0.0025 auc 1.000 trades    881 net $    +90,054 sharpe +3.41 (1s)
+{
+  "lag+1": {
+    "roc_auc": 0.8825729632014943,
+    "log_loss": 0.02603266850735105,
+    "hit_rate": 0.9828696205224224,
+    "net_bps_per_trade": 106.17671825203865,
+    "pnl_per_session": 2829.428037692016,
+    "sharpe_session": 3.102779885353663
+  },
+  "lag+0": {
+    "roc_auc": 0.8880723873971735,
+    "log_loss": 0.025229363767382735,
+    "hit_rate": 0.9769467475811965,
+    "net_bps_per_trade": 104.18320479348249,
+    "pnl_per_session": 2840.2157275631253,
+    "sharpe_session": 3.0959270728020694
+  },
+  "lag-1": {
+    "roc_auc": 0.8859389133672178,
+    "log_loss": 0.025506470891241983,
+    "hit_rate": 0.9676921369279962,
+    "net_bps_per_trade": 103.34275672897174,
+    "pnl_per_session": 2824.931117730563,
+    "sharpe_session": 3.0842678846150426
+  },
+  "lag-10": {
+    "roc_auc": 0.9979290633578212,
+    "log_loss": 0.002758867370182229,
+    "hit_rate": 0.9765092697814074,
+    "net_bps_per_trade": 103.8581758237364,
+    "pnl_per_session": 4280.180766608267,
+    "sharpe_session": 3.5884051324101267
+  }
+}
