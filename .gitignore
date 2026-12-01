@@ -17,3 +17,7 @@ week8/
 # Week 8 homework: regenerable and large (homework_8/train.py rebuilds both)
 homework_8/cache/
 homework_8/results/oos_predictions.parquet
+
+# Week-9 history (~102 MB of Parquet; re-download from the course page)
+week9/
+Phase5/logs/

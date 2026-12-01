@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "rule": "direction = m[size][agree] * tell_side; agree = +1 same side as the desk's previous small print in the symbol on this venue, -1 opposite, 0 none seen",
+  "tell_max": 8,
+  "horizon_ticks": 7,
+  "burst_lag_ticks": 3,
+  "table": {
+    "1|-1": -1,
+    "1|0": 0,
+    "1|1": 1,
+    "2|-1": 1,
+    "2|0": 0,
+    "2|1": -1,
+    "3|-1": 1,
+    "3|0": 0,
+    "3|1": 0,
+    "4|-1": 0,
+    "4|0": 0,
+    "4|1": -1,
+    "5|-1": -1,
+    "5|0": 0,
+    "5|1": 0,
+    "6|-1": 0,
+    "6|0": 0,
+    "6|1": 1,
+    "7|-1": 1,
+    "7|0": 0,
+    "7|1": -1,
+    "8|-1": -1,
+    "8|0": 0,
+    "8|1": 1
+  },
+  "oos": {
+    "accuracy_mark": 0.8433,
+    "n": 29247,
+    "accuracy_burst": 0.846,
+    "per_session_min": 0.8137,
+    "folds": [
+      0.8452,
+      0.8429,
+      0.8391,
+      0.8443,
+      0.8477
+    ],
+    "baseline_side": 0.501,
+    "baseline_momentum": 0.5415
+  },
+  "train_sessions": "0-139",
+  "history_sha256": "e40be3a9f43dd712",
+  "git_sha": "a211a4e"
+}

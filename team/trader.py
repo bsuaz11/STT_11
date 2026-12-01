@@ -11,6 +11,12 @@ Every seat runs this file; TEAM_ID picks what it does (SEAT_ROLES below).
     ml       the Week 8 homework model (team/ml_signal.py): a versioned
              scaler+classifier artifact loaded once at start-up; every 5
              ticks it calls long / short / nothing per symbol, held 10 ticks
+    tells    the finale's house-desk tells (team/tells.py, learned from the
+             week-9 history): on each called tell, an IOC in the predicted
+             direction on the venue the tell printed on, out TELL_HOLD ticks
+             after the last entry
+    news     the finale's NEWS tape (team/news.py): score the headline, trade
+             a directional one on the venue that sent it, ignore routine news
 
 Orders go out as IOC. Whatever a role wants passes through gate() in
 TakerBot._place_order, the one place orders leave the bot, so a role cannot
@@ -61,7 +67,11 @@ from team.config import CAPITAL
 from team.decision_log import DecisionLog
 from team.leadlag import LeadLagSignal
 from team.ml_signal import MLSignal
+from team.news import THRESHOLD as NEWS_THRESHOLD
+from team.news import NewsScorer
 from team.risk import TRADER_LIMITS, RiskManager
+from team.tells import AGG_SEC as TELL_AGG_SEC
+from team.tells import Tell, TellTracker
 from team.venues import (
     MAX_SECONDARY,
     CombinedPortfolio,
@@ -80,13 +90,15 @@ logger = logging.getLogger(__name__)
 
 # ── Seats ────────────────────────────────────────────────────────────────
 SEAT_ROLES = {
-    "stt_11_trader_1": {"signal", "probe", "ipo", "leadlag", "ml"},
+    "stt_11_trader_1": {"signal", "probe", "ipo", "leadlag", "ml", "tells", "news"},
     "stt_11_trader_2": {"signal", "probe", "ipo", "leadlag"},
 }
 # Seats sharing the team's room in one symbol. Week 7 runs trader_1 alone;
 # set SIGNAL_SEATS=2 in the shell if trader_2 trades too.
 SIGNAL_SEATS = max(1, int(os.environ.get("SIGNAL_SEATS", "1")))
-SKIP_SYMBOLS = ("ARENA10",)   # futures are locked until week 9
+# The ARENA-10 future: the team stays deliberately flat in it (no role trades
+# it, the broker does not quote it), so a margin call cannot happen.
+SKIP_SYMBOLS = ("ARENA10",)
 
 # ── Hard limits (scenario values replace these at SESSION_OPEN) ──────────
 # Both the seat and team caps count every seat: the venue's limit is per TEAM.
@@ -147,6 +159,32 @@ ML_MAX_OPEN = 4               # ML positions open at once
 ML_SLIP_BPS = 10              # IOC limit this far through the touch
 ML_FEE_SLACK = 1.5            # stand aside if the route's taker fee > this × the fee trained on
 
+# ── Tells (finale: the house desk, team/tells.py) ────────────────────────
+# Mark move after a called tell (week-9 history): +12 bps at t+3, +34 at t+7,
+# back to +22 by t+10 as the desk works back to flat. Out at t+7.
+TELL_HOLD_TICKS = 6.0         # exit this long after the last entry (sent ~t+7)
+TELL_MAX_DELAY_TICKS = 2.0    # a call older than this is not sent (the burst is under way)
+TELL_NOTIONAL = 1500.0        # $ an entry where the venue's taker fee is cheap
+TELL_CHEAP_FEE = 0.0015       # above this taker fee an entry is one share
+TELL_MAX_UNITS = 2            # hold at most this many entries' worth in one name/venue
+TELL_SLIP_BPS = 10
+# Fees are the cost of being graded on every tell: a budget that accrues over
+# the 3-hour block keeps the spend far from the session stop (3% / 5%) and
+# spread across the whole block. At 200 bps taker it buys ~120 round trips of
+# one share; at a few bps it never binds.
+TELL_FEE_BUDGET = float(os.environ.get("TELL_FEE_BUDGET", "1500"))
+TELL_BUDGET_TICKS = 10_800.0
+TELL_BUDGET_HEAD = 150.0      # spendable at once, so the first tells are traded
+TELL_SHORT_HEADROOM = 30      # shares left under the market-wide locate cap
+
+# ── News (finale: the NEWS tape, team/news.py) ──────────────────────────
+NEWS_NOTIONAL = float(os.environ.get("NEWS_NOTIONAL", "6000"))
+NEWS_PUNITIVE_NOTIONAL = 600.0   # $ a headline where the venue's taker fee is above TELL_CHEAP_FEE
+NEWS_HOLD_TICKS = 120.0       # the move lands within about a minute; exit well after it (graded window)
+NEWS_DEADLINE_TICKS = 2.0     # wait this long for a slow model, then the lexicon's call
+NEWS_MAX_DELAY_TICKS = 20.0   # a decision not sent by then is dropped
+NEWS_SLIP_BPS = 25            # cross harder: the headline is public to everyone
+
 # ── IPO ──────────────────────────────────────────────────────────────────
 # Each seat bids this share of its cash at the top of the range (the sure
 # allocation). The allocation can only be sold on the primary, at its fee
@@ -189,7 +227,9 @@ FAIR_RESET_SNAPSHOTS = 25     # …unless it stays there this long (a real move)
 # The broker keeps itself to quota − TRADER_RESERVE (3) per second; the trader
 # stays inside that reserve. Flash orders may borrow from the venue's burst
 # allowance (3× the quota), which the steady state leaves almost full.
-TRADER_MSGS_PER_SEC = 2
+# Tells need ~0.6 orders/s (entry + exit, ~0.3 calls/s across the names);
+# headlines use the flash burst allowance (is_urgent).
+TRADER_MSGS_PER_SEC = int(os.environ.get("TRADER_MSGS_PER_SEC", "2"))
 TRADER_FLASH_BURST = 4        # flash orders may go up to this many per second
 QUOTA_BACKOFF_TICKS = 1.0     # after a RATE_LIMITED, only flash orders for this long
 STATS_EVERY_SEC = 60.0
@@ -290,6 +330,27 @@ class MyTrader(Trader):
         self._ml_queue: list = []                 # intents waiting for the one-order-per-tick slot
         self._ml_fee_warned = False
         self._event_t0: float | None = None       # server tick of the opening cross (t0)
+        # Tells: (venue, symbol) -> {"held", "last", "dir"}; calls wait in the queue.
+        self.tells = TellTracker(skip=SKIP_SYMBOLS) if "tells" in self.roles else None
+        if self.tells is not None:
+            logger.info("Tells: rule table from %s", self.tells.source)
+        self._tell_open: dict[tuple[str, str], dict] = {}
+        self._tell_queue: list[Tell] = []
+        self._tell_fees = 0.0                     # estimated fees committed this session
+        self._tell_t0: float | None = None        # tick the fee budget starts accruing
+        self.tell_stats = {"calls": 0, "sent": 0, "late": 0, "budget": 0, "no_short": 0,
+                           "busy": 0, "capped": 0, "exits": 0}
+        # News: symbol -> {"venue", "held", "exit_at", "dir"}; decisions wait in the queue.
+        self.news = NewsScorer() if "news" in self.roles else None
+        self._news_open: dict[str, dict] = {}
+        self._news_queue: list[dict] = []
+        self.news_log: list[dict] = []
+        # Which role sent the last order in (venue, symbol): tells and news
+        # share names, so fills are charged to the role that asked.
+        self._last_sender: dict[tuple[str, str], str] = {}
+        self._pin_sig: Signal | None = None       # the role order that must use _pin_venue
+        self._pin_venue: str | None = None
+        self._wake = lambda: None                 # TakerBot: act now (a tell or a headline)
         # Venues: the primary's state is kept here; TakerBot adds the others.
         self.venue_primary = VenueState("primary", primary=True)
         self.venue_links: list[VenueLink] = []
@@ -364,6 +425,8 @@ class MyTrader(Trader):
     def _decide(self, market: MarketData, portfolio: Portfolio) -> tuple[Signal | None, str]:
         """(order or None, what produced it — or why nothing could)."""
         self._cash = portfolio.cash
+        if self.tells is not None and self.tells.pending():
+            self.flush_tells()
         for sym in self.halts.expired():
             self._on_resumed(sym)
         if self._in_auction or self._liquidated or self._stood_down:
@@ -389,7 +452,8 @@ class MyTrader(Trader):
         self._risk_off = equity < self._risk_off_level()
         if self._risk_off:
             return self._reduce_largest(market, portfolio, "RISK OFF"), "risk_off"
-        for name, role in (("flash", self._flash_order), ("signal", self._signal_order),
+        for name, role in (("flash", self._flash_order), ("news", self._news_order),
+                           ("tells", self._tell_order), ("signal", self._signal_order),
                            ("leadlag", self._leadlag_order), ("ml", self._ml_order),
                            ("listing", self._listing_exit), ("probe", self._probe_order)):
             sig = role(market, portfolio)
@@ -538,6 +602,299 @@ class MyTrader(Trader):
                         it.side, qty, sym, px, *it.p)
             return Signal(symbol=sym, side=it.side, quantity=qty, price=px)
         return None
+
+    # ── Finale: tells and news share these ──────────────────────────────
+    def _new_tells_news_session(self) -> None:
+        """A new block: forget the desk's history and the counters. Open
+        positions keep their exits."""
+        if self.tells is not None:
+            self.tells.new_session()
+        self._tell_queue.clear()
+        self._news_queue.clear()
+        self._tell_fees, self._tell_t0 = 0.0, None
+        self.tell_stats = dict.fromkeys(self.tell_stats, 0)
+        self.news_log = []
+
+    def _venue_touch(self, venue: str, sym: str, market: MarketData) -> tuple[float | None, float | None]:
+        if venue == "primary":
+            return market.best_bid(sym), market.best_ask(sym)
+        st = self._venue_state(venue)
+        t = st.quotes.get(sym) if st is not None and st.usable(sym) else None
+        return (t.bid, t.ask) if t is not None else (None, None)
+
+    def _venue_state(self, venue: str):
+        if venue == "primary":
+            return self.venue_primary
+        return next((lk.state for lk in self.venue_links if lk.state.name == venue), None)
+
+    def _venue_held(self, venue: str, sym: str) -> int:
+        if venue == "primary":
+            return (self.portfolio.primary.positions.get(sym, 0)
+                    if isinstance(self.portfolio, CombinedPortfolio) else self.portfolio.positions.get(sym, 0))
+        st = self._venue_state(venue)
+        return st.positions.get(sym, 0) if st is not None else 0
+
+    def _can_short(self, sym: str, qty: int) -> bool:
+        """A small new short: allowed, not under SSR, borrow left."""
+        return (self._shorts_ok and sym not in self._ssr and self.clock.now() >= self._no_short_until
+                and self._short_interest.get(sym, 0) + qty + TELL_SHORT_HEADROOM <= self._locate_cap)
+
+    def _pinned(self, sig: Signal, venue: str, role: str) -> Signal:
+        """Send `sig` on `venue` (where the tell / headline came from)."""
+        self._pin_sig, self._pin_venue = sig, venue
+        self._last_sender[(venue, sig.symbol)] = role
+        self._mark_pending(sig.symbol)
+        return sig
+
+    def _other_role_busy(self, sym: str) -> bool:
+        probe = self._probe is not None and self._probe.symbol == sym and self._probe.phase != "done"
+        return (sym in self.signal.plans or sym in self._flash or sym in self._ml_open
+                or sym in self.leadlag.trades or probe or sym in self._listings
+                or (sym in self.risk.book.cooldown and self.risk.book.cooldown[sym] > self.clock.now()))
+
+    # ── Role: tells (finale) ────────────────────────────────────────────
+    def on_public_trade(self, venue: str, symbol: str, quantity: int, buyer_id: str,
+                        seller_id: str) -> bool:
+        """Every public print on every venue. True if it was the desk's (the
+        caller then schedules flush_tells AGG_SEC later)."""
+        if self.tells is None:
+            return False
+        return self.tells.on_trade(venue, symbol, quantity, buyer_id, seller_id,
+                                   self.clock.now(), time.monotonic())
+
+    def flush_tells(self, wall: float | None = None) -> int:
+        """Judge the desk prints that have gone quiet; queue the calls. Returns
+        how many calls were queued."""
+        if self.tells is None:
+            return 0
+        n = 0
+        for tl in self.tells.flush(time.monotonic() if wall is None else wall):
+            self.dlog.write("tell", venue=tl.venue, symbol=tl.symbol, side=tl.side, qty=tl.qty,
+                            agree=tl.agree, call=tl.call)
+            if tl.direction:
+                self.tell_stats["calls"] += 1
+                self._tell_queue = [q for q in self._tell_queue
+                                    if (q.venue, q.symbol) != (tl.venue, tl.symbol)] + [tl]
+                n += 1
+        return n
+
+    def _tell_allowance(self) -> float:
+        now = self.clock.now()
+        if self._tell_t0 is None:
+            self._tell_t0 = now
+        return TELL_BUDGET_HEAD + TELL_FEE_BUDGET * min(1.0, (now - self._tell_t0) / TELL_BUDGET_TICKS)
+
+    def _tell_order(self, market: MarketData, portfolio: Portfolio) -> Signal | None:
+        """Exits first (TELL_HOLD after the last entry, unless a new call in the
+        name is waiting), then the newest calls."""
+        if self.tells is None:
+            return None
+        now = self.clock.now()
+        waiting = {(q.venue, q.symbol) for q in self._tell_queue}
+        for key, tr in list(self._tell_open.items()):
+            venue, sym = key
+            if tr["held"] == 0:
+                if now > tr["last"] + INFLIGHT_TICKS:
+                    del self._tell_open[key]
+                continue
+            if (now < tr["last"] + TELL_HOLD_TICKS or key in waiting or self._is_pending(sym)
+                    or self.halts.is_halted(sym)):
+                continue
+            # Never more than the venue holds (a stop may have closed part of it).
+            held = tr["held"]
+            there = self._venue_held(venue, sym)
+            qty = min(abs(held), abs(there) if there * held > 0 else 0, MAX_ORDER_SHARES)
+            if qty <= 0:
+                del self._tell_open[key]
+                continue
+            bid, ask = self._venue_touch(venue, sym, market)
+            if held > 0 and bid:
+                sig = Signal(symbol=sym, side="sell", quantity=qty, price=round(bid * (1 - SLIP_BPS / 1e4), 2))
+            elif held < 0 and ask:
+                sig = Signal(symbol=sym, side="buy", quantity=qty, price=round(ask * (1 + SLIP_BPS / 1e4), 2))
+            else:
+                continue
+            self.tell_stats["exits"] += 1
+            logger.info("TELL exit %s on %s: %s %d @ %.2f", sym, venue, sig.side, qty, sig.price)
+            return self._pinned(sig, venue, "tells")
+        while self._tell_queue:
+            tl = self._tell_queue[0]
+            sym, venue, key = tl.symbol, tl.venue, (tl.venue, tl.symbol)
+            if now - tl.tick > TELL_MAX_DELAY_TICKS:
+                self._tell_queue.pop(0)
+                self.tell_stats["late"] += 1
+                continue
+            if self._is_pending(sym):
+                return None                       # keep it: the next pass sends it
+            self._tell_queue.pop(0)
+            if self.halts.is_halted(sym) or self._other_role_busy(sym) or sym in self._news_open:
+                self.tell_stats["busy"] += 1
+                continue
+            bid, ask = self._venue_touch(venue, sym, market)
+            st = self._venue_state(venue)
+            if not (bid and ask) or st is None:
+                self.tell_stats["busy"] += 1
+                continue
+            fee = st.taker
+            px = ask if tl.direction > 0 else bid
+            unit = max(1, int(TELL_NOTIONAL / px)) if fee <= TELL_CHEAP_FEE else 1
+            tr = self._tell_open.get(key) or {"held": 0, "last": now, "dir": tl.direction}
+            held = tr["held"]
+            want = tl.direction
+            qty = unit + (abs(held) if held * want < 0 else 0)          # flip, in one order
+            if held * want > 0 and abs(held) + unit > TELL_MAX_UNITS * unit:
+                self.tell_stats["capped"] += 1
+                continue
+            if want < 0:
+                cover = max(0, held)                                   # what is sold from a long
+                if qty > cover and not self._can_short(sym, qty - cover):
+                    if cover == 0:
+                        self.tell_stats["no_short"] += 1
+                        continue
+                    qty = cover
+            cost = 2 * qty * px * fee
+            if self._tell_fees + cost > self._tell_allowance():
+                self.tell_stats["budget"] += 1
+                continue
+            self._tell_fees += cost
+            tr.update(last=now, dir=want)
+            self._tell_open[key] = tr
+            self.tell_stats["sent"] += 1
+            side = "buy" if want > 0 else "sell"
+            limit = round(px * (1 + want * TELL_SLIP_BPS / 1e4), 2)
+            logger.info("TELL %s on %s: desk %s %d (agree %+d) -> %s %d @ %.2f, %.1f ticks after",
+                        sym, venue, "bought" if tl.side > 0 else "sold", tl.qty, tl.agree,
+                        side, qty, limit, now - tl.tick)
+            return self._pinned(Signal(symbol=sym, side=side, quantity=qty, price=limit), venue, "tells")
+        return None
+
+    def tells_summary(self) -> str:
+        if self.tells is None:
+            return "tells off"
+        st = self.tell_stats
+        return (f"tells seen {self.tells.seen}, called {st['calls']}, entries {st['sent']}, exits {st['exits']}, "
+                f"skipped late/busy/capped/no-borrow/budget {st['late']}/{st['busy']}/{st['capped']}/"
+                f"{st['no_short']}/{st['budget']}, fees ~${self._tell_fees:.0f}")
+
+    # ── Role: news (finale) ─────────────────────────────────────────────
+    def _on_news(self, venue: str, data: dict, message: str = "") -> None:
+        """A NEWS headline (from any venue): score it at once; a slow model's
+        answer, if one is configured, is collected by _news_order."""
+        if self.news is None:
+            return
+        sym = data.get("symbol")
+        text = data.get("headline") or message or ""
+        fast, fut = self.news.submit(text)
+        row = {"id": data.get("id"), "venue": venue, "symbol": sym, "headline": text,
+               "tick": self.clock.now(), "wall": time.monotonic(), "score": fast,
+               "model": "lexicon", "acted": False, "react_ms": None, "why": ""}
+        self.news_log.append(row)
+        why = ("no symbol" if not sym else "skipped symbol" if sym in SKIP_SYMBOLS else "")
+        if why:
+            row["why"] = why
+        else:
+            self._news_queue.append({"row": row, "fut": fut, "deadline": row["tick"] + NEWS_DEADLINE_TICKS})
+        logger.info("NEWS %s on %s [%s]: %r score %+.2f%s", sym, venue, data.get("id"), text, fast,
+                    " (waiting for the model)" if fut is not None else "")
+        self.dlog.write("news", venue=venue, symbol=sym, id=data.get("id"), headline=text,
+                        score=round(fast, 3), slow=fut is not None)
+
+    def _news_order(self, market: MarketData, portfolio: Portfolio) -> Signal | None:
+        if self.news is None:
+            return None
+        now = self.clock.now()
+        for sym, tr in list(self._news_open.items()):          # exits
+            if tr["held"] == 0:
+                if now > tr["sent_at"] + INFLIGHT_TICKS:
+                    del self._news_open[sym]
+                continue
+            if now < tr["exit_at"] or self._is_pending(sym) or self.halts.is_halted(sym):
+                continue
+            venue, held = tr["venue"], tr["held"]
+            there = self._venue_held(venue, sym)
+            qty = min(abs(held), abs(there) if there * held > 0 else 0, MAX_ORDER_SHARES)
+            if qty <= 0:
+                del self._news_open[sym]
+                continue
+            bid, ask = self._venue_touch(venue, sym, market)
+            if held > 0 and bid:
+                sig = Signal(symbol=sym, side="sell", quantity=qty, price=round(bid * (1 - SLIP_BPS / 1e4), 2))
+            elif held < 0 and ask:
+                sig = Signal(symbol=sym, side="buy", quantity=qty, price=round(ask * (1 + SLIP_BPS / 1e4), 2))
+            else:
+                continue
+            logger.info("NEWS exit %s on %s: %s %d @ %.2f", sym, venue, sig.side, qty, sig.price)
+            return self._pinned(sig, venue, "news")
+        for item in list(self._news_queue):                     # entries
+            row = item["row"]
+            sym, venue = row["symbol"], row["venue"]
+            fut = item["fut"]
+            if fut is not None:
+                if fut.done() and fut.exception() is None:
+                    row["score"], row["model"] = float(fut.result()), self.news.model
+                    item["fut"] = None
+                elif now < item["deadline"]:
+                    continue                                    # the slow model may still answer
+                else:
+                    item["fut"] = None                          # too slow: the lexicon's call stands
+            s = row["score"]
+            if abs(s) < NEWS_THRESHOLD:
+                self._news_queue.remove(item)
+                row["why"] = f"no direction (|{s:+.2f}| < {NEWS_THRESHOLD})"
+                logger.info("NEWS %s: not trading (%s)", sym, row["why"])
+                continue
+            if now - row["tick"] > NEWS_MAX_DELAY_TICKS:
+                self._news_queue.remove(item)
+                row["why"] = "could not send in time"
+                continue
+            if self._is_pending(sym) or self.halts.is_halted(sym):
+                continue                                        # retry next pass
+            want = 1 if s > 0 else -1
+            bid, ask = self._venue_touch(venue, sym, market)
+            st = self._venue_state(venue)
+            if not (bid and ask) or st is None:
+                continue
+            px = ask if want > 0 else bid
+            notional = NEWS_NOTIONAL if st.taker <= TELL_CHEAP_FEE else NEWS_PUNITIVE_NOTIONAL
+            qty = max(1, int(notional * min(1.0, abs(s) / 0.6) / px))
+            tr = self._news_open.get(sym)
+            if tr is not None and tr["venue"] != venue:
+                self._news_queue.remove(item)
+                row["why"] = f"already trading {sym} on {tr['venue']}"
+                continue
+            held = tr["held"] if tr else 0
+            qty += abs(held) if held * want < 0 else 0          # flip, in one order
+            if want < 0:
+                cover = max(0, held)
+                if qty > cover and not self._can_short(sym, qty - cover):
+                    qty = cover
+            if qty <= 0:
+                self._news_queue.remove(item)
+                row["why"] = "no borrow to short"
+                logger.info("NEWS %s: sell call but no borrow", sym)
+                continue
+            self._news_queue.remove(item)
+            self._news_open[sym] = {"venue": venue, "held": held, "dir": want, "sent_at": now,
+                                    "exit_at": now + NEWS_HOLD_TICKS, "row": row}
+            # Another role's position in the name is left alone; the news trade
+            # tracks only its own shares (_last_sender charges the fills).
+            side = "buy" if want > 0 else "sell"
+            limit = round(px * (1 + want * NEWS_SLIP_BPS / 1e4), 2)
+            logger.info("NEWS %s on %s: %s %d @ %.2f (score %+.2f, %s)", sym, venue, side, qty, limit,
+                        s, row["model"])
+            return self._pinned(Signal(symbol=sym, side=side, quantity=qty, price=limit), venue, "news")
+        return None
+
+    def news_summary(self) -> str:
+        if self.news is None:
+            return "news off"
+        rows = self.news_log
+        acted = [r for r in rows if r["acted"]]
+        rts = [r["react_ms"] for r in acted if r["react_ms"] is not None]
+        s = f"headlines {len(rows)}, traded {len(acted)}, passed {sum(1 for r in rows if r['why'])}"
+        if rts:
+            s += f", reaction median {statistics.median(rts):.0f} ms / slowest {max(rts):.0f} ms"
+        return s
 
     def _best_touch(self, sym: str, market: MarketData) -> tuple[float | None, float | None]:
         """Best bid and ask across the venues an order could go to (the NBBO
@@ -800,7 +1157,10 @@ class MyTrader(Trader):
 
     def venue_for(self, sig: Signal) -> str | None:
         """A venue this order must use, or None to route it. The probe is the
-        primary's heartbeat (and keeps both venues in use) — the primary."""
+        primary's heartbeat (and keeps both venues in use) — the primary.
+        A tell or headline trade goes to the venue it came from."""
+        if sig is self._pin_sig:
+            return self._pin_venue
         return "primary" if sig is self._probe_sig else None
 
     # ── Role: IPO ───────────────────────────────────────────────────────
@@ -863,7 +1223,7 @@ class MyTrader(Trader):
     def _seat_caps(self, sym: str) -> tuple[int, int]:
         """(most shares long, most shares short) THIS seat may hold in sym.
         All signal seats plus the broker fit inside limit − buffer."""
-        if "signal" in self.roles or "ml" in self.roles:   # ml: up to ML_NOTIONAL a name
+        if self.roles & {"signal", "ml", "tells", "news"}:  # ml: up to ML_NOTIONAL a name
             cap = max(0, (self._limit - POSITION_BUFFER - BROKER_MAX_SHARES) // SIGNAL_SEATS)
             return cap, cap
         return (PROBE_SHARES if "probe" in self.roles else 0), 0
@@ -936,6 +1296,11 @@ class MyTrader(Trader):
             ended.append("lead-lag trade")
         if self._ml_open.pop(sym, None) is not None:
             ended.append("ml trade")
+        if self._news_open.pop(sym, None) is not None:
+            ended.append("news trade")
+        for key in [k for k in self._tell_open if k[1] == sym]:
+            del self._tell_open[key]
+            ended.append(f"tell trade on {key[0]}")
         if ended:
             logger.warning("%s %s: ended the %s", why, sym, ", ".join(ended))
             self._save_state()
@@ -1039,6 +1404,12 @@ class MyTrader(Trader):
         self._inflight.append([self.clock.now() + INFLIGHT_TICKS, sig.symbol, sig.side, sig.quantity])
         self.msgs_sent += 1
         self.risk.on_send(self.clock.now())
+        tr = self._news_open.get(sig.symbol)
+        if tr is not None and not tr["row"]["acted"]:
+            row = tr["row"]
+            row.update(acted=True, react_ms=(time.monotonic() - row["wall"]) * 1000)
+            logger.info("NEWS %s reaction: order sent %.0f ms after the headline reached us",
+                        sig.symbol, row["react_ms"])
         ft = self._flash.get(sig.symbol)
         if ft is not None and ft.react_ms is None:
             ft.react_ms = (time.monotonic() - ft.wall) * 1000
@@ -1049,8 +1420,8 @@ class MyTrader(Trader):
 
     # ── Message quota ───────────────────────────────────────────────────
     def is_urgent(self, sym: str) -> bool:
-        """Orders for a live flash may use the venue's burst allowance."""
-        return sym in self._flash
+        """Orders for a live flash or headline may use the venue's burst allowance."""
+        return sym in self._flash or sym in self._news_open
 
     def order_held(self, sym: str) -> None:
         """An order the quota held back: free the symbol to try again at once."""
@@ -1069,9 +1440,10 @@ class MyTrader(Trader):
             return
         self._stats_at = now
         sent = self.msgs_sent
-        logger.info("STATS quota: %d orders sent, %d RATE_LIMITED (%.1f%%) | hot path: %s | %s | %s | %s | venues: %s",
+        logger.info("STATS quota: %d orders sent, %d RATE_LIMITED (%.1f%%) | hot path: %s | %s | %s | %s | %s | %s | venues: %s",
                     sent, self.rate_limited, 100 * self.rate_limited / max(1, sent + self.rate_limited),
-                    self.hot.report(), self.flash_summary(), self.leadlag.summary(),
+                    self.hot.report(), self.tells_summary(), self.news_summary(),
+                    self.flash_summary(), self.leadlag.summary(),
                     self.ml.summary() if self.ml is not None else "ml off",
                     ", ".join(f"{v.name} {v.orders} orders ({v.taker * 1e4:.0f} bps"
                               f"{'' if v.primary or v.connected else ', down'})"
@@ -1084,6 +1456,7 @@ class MyTrader(Trader):
                 hot={"n": hot.n, "p50_us": hot.pct(0.5), "p99_us": hot.pct(0.99),
                      "max_us": round(hot.max_us, 1)},
                 flash=self.flash_summary(), leadlag=self.leadlag.summary(),
+                tells=self.tells_summary(), news=self.news_summary(),
                 ml=self.ml.summary() if self.ml is not None else None,
                 venues=[{"name": v.name, "orders": v.orders, "taker_bps": round(v.taker * 1e4, 1),
                          "up": v.primary or v.connected}
@@ -1152,6 +1525,7 @@ class MyTrader(Trader):
                 self.ml.new_session()
             self._ml_open.clear()
             self._ml_queue.clear()
+            self._new_tells_news_session()
             self._state_loaded = True
             self.signal.plans.clear()
             self._listings.clear()
@@ -1266,7 +1640,15 @@ class MyTrader(Trader):
                 f[0] = min(f[0], now + FILL_SETTLE_TICKS)
                 left -= take
         ft = self._flash.get(symbol)
-        if symbol in self.signal.plans:           # a plan's base includes any probe shares
+        sender = self._last_sender.get((venue, symbol))
+        signed = quantity if side == "buy" else -quantity
+        if sender == "tells" and (venue, symbol) in self._tell_open:
+            self._tell_open[(venue, symbol)]["held"] += signed
+            logger.info("TELL fill on %s: %s %d %s @ %.2f", venue, side, quantity, symbol, price)
+        elif sender == "news" and symbol in self._news_open and self._news_open[symbol]["venue"] == venue:
+            self._news_open[symbol]["held"] += signed
+            logger.info("NEWS fill on %s: %s %d %s @ %.2f", venue, side, quantity, symbol, price)
+        elif symbol in self.signal.plans:           # a plan's base includes any probe shares
             self.signal.on_fill(symbol, side, quantity, price)
             self._save_state()
         elif self.leadlag.on_fill(symbol, side, quantity, price):
@@ -1286,6 +1668,10 @@ class MyTrader(Trader):
 
     def _owner_of(self, symbol: str) -> str:
         """The role a fill in `symbol` is charged to (the same order on_fill uses)."""
+        if symbol in self._news_open:
+            return "news"
+        if any(s == symbol for _, s in self._tell_open):
+            return "tells"
         if symbol in self.signal.plans:
             return "signal"
         if symbol in self.leadlag.trades:
@@ -1317,12 +1703,15 @@ class MyTrader(Trader):
             self._on_resumed(sym)
         if event == "FLASH":
             self._on_flash(data)
+        elif event == "NEWS":
+            self._on_news("primary", data, message)
         elif event == "WEEK_CHANGED":            # the graded block starts: count it alone
             self.leadlag.new_session()
             self._stats_at = 0.0
             self.maybe_log_stats()
             self.msgs_sent = self.rate_limited = 0
             self.flash_log = []
+            self._new_tells_news_session()
             self.risk.new_session(self.clock.now())   # open-play losses don't count
             logger.info("WEEK → %s: quota and flash counters reset", data.get("week"))
         elif event == "FEE_SCHEDULE" and isinstance(data.get("taker"), (int, float)):
@@ -1366,6 +1755,21 @@ class MyTrader(Trader):
         elif event == "LIQUIDATION" and data.get("team_id") == self.team_id:
             self._liquidated = True
             logger.error("This seat was LIQUIDATED — no further orders this session")
+
+    def on_venue_event(self, venue: str, event: str, message: str, data: dict) -> None:
+        """A session event from an extra venue: only its headlines are ours to
+        act on (its halts, fees and auctions are kept by the link)."""
+        if event == "NEWS":
+            logger.info("Event on %s: %s | %s | %s", venue, event, message, data)
+            self._on_news(venue, data, message)
+            self._wake()
+
+    def on_venue_trade(self, venue: str, symbol: str, quantity: int, buyer_id: str, seller_id: str) -> None:
+        if self.on_public_trade(venue, symbol, quantity, buyer_id, seller_id):
+            self._wake_tells()
+
+    def _wake_tells(self) -> None:          # TakerBot replaces this
+        pass
 
     def on_venue_fill(self, side: str, symbol: str, quantity: int, price: float, venue: str) -> None:
         """A fill on an extra venue: the strategies account for it like any other."""
@@ -1451,6 +1855,12 @@ class TakerBot(_AdaptedTraderBot):
         self._acting = False
         self.links = self._make_links(owner.venue_spec)
         owner.venue_links = self.links
+        for lk in self.links:                     # their desk prints and headlines too
+            lk.on_public_trade = owner.on_venue_trade
+            lk.on_event = owner.on_venue_event
+        self._flush_handle: asyncio.TimerHandle | None = None
+        owner._wake = self._wake
+        owner._wake_tells = self._wake_tells
         # The strategies and the risk layer see every venue's positions as one.
         owner.portfolio = CombinedPortfolio(self.portfolio, [lk.state for lk in self.links])
         self.strategy = _CombinedStrategy(owner)
@@ -1531,6 +1941,46 @@ class TakerBot(_AdaptedTraderBot):
         value.update_trade = value._recent_trades.append
         self._market = value
 
+    def _on_trade(self, msg) -> None:
+        """Our fills (the stock handler), and every desk print for the tells."""
+        super()._on_trade(msg)
+        if self._owner.on_public_trade("primary", msg.symbol, msg.quantity, msg.buyer_id, msg.seller_id):
+            self._wake_tells()
+
+    def _wake_tells(self) -> None:
+        """Judge the desk's prints once they have gone quiet (AGG_SEC)."""
+        if self._flush_handle is not None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:                      # no loop (tests): the next tick flushes
+            return
+        self._flush_handle = loop.call_later(TELL_AGG_SEC + 0.01, self._flush_tells)
+
+    def _flush_tells(self) -> None:
+        self._flush_handle = None
+        owner = self._owner
+        try:
+            calls = owner.flush_tells()
+        except Exception:
+            logger.exception("flush_tells raised — skipping these prints")
+            return
+        if owner.tells is not None and owner.tells.pending():
+            self._wake_tells()
+        if calls:
+            self._wake()
+
+    def _wake(self) -> None:
+        """Decide now rather than at the next 0.5 s tick."""
+        if self._acting or not self._session_open:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self._acting = True
+        loop.create_task(self._act_now())
+
     def on_ack(self, raw: str) -> None:
         """Log our own order acknowledgements."""
         ack = OrderAck.model_validate_json(raw)
@@ -1549,7 +1999,7 @@ class TakerBot(_AdaptedTraderBot):
             owner.on_open(msg.data or {})
         # React to a print now instead of at the next tick: stale quotes go to
         # whoever is fastest.
-        if msg.event in ("CALENDAR_EVENT", "SHOCK", "FLASH") and self._session_open:
+        if msg.event in ("CALENDAR_EVENT", "SHOCK", "FLASH", "NEWS") and self._session_open:
             await self._act_now()
 
     async def _act_now(self) -> None:
@@ -1678,6 +2128,15 @@ class TakerBot(_AdaptedTraderBot):
         direct = Route("primary", sig.quantity, sig.price, sig.price, "primary")
         if not self.links or pinned == "primary":
             return direct                         # single venue: exactly as before
+        if pinned is not None:                    # a tell / headline: the venue it came from
+            link = next((lk for lk in self.links if lk.state.name == pinned), None)
+            if link is None or not link.state.usable(sig.symbol):
+                return None
+            if sig.side == "buy" and link.state.cash is not None:
+                afford = int(link.state.cash * 0.9 / sig.price) if sig.price > 0 else 0
+                if afford < sig.quantity:
+                    return Route(pinned, afford, sig.price, sig.price, "pinned (cash)") if afford > 0 else None
+            return Route(pinned, sig.quantity, sig.price, sig.price, "pinned")
         states = [prim] + [lk.state for lk in self.links]
         # Opening exposure only where the fee is payable; a close may go
         # anywhere that holds the position (route() keeps it there).

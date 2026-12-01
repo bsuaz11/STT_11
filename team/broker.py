@@ -127,7 +127,9 @@ MAX_INVENTORY = 100   # shares at which the skew reaches a full half-spread
 #              ECON_POST_TICKS after (no flatten: the move is small and its
 #              sign a coin flip, so flattening only buys variance with fees)
 #   dividend   pull the symbol's quotes across the ex-dividend price drop
-SKIP_SYMBOLS: set[str] = set()      # never quoted (keep in sync with team/trader.py)
+# Never quoted (keep in sync with team/trader.py). ARENA10: the finale's index
+# future — the team stays deliberately flat in it, so no margin call can happen.
+SKIP_SYMBOLS: set[str] = {"ARENA10"}
 SHOCK_PAUSE_SEC = 30                # pull quotes this long after an unscheduled SHOCK
 EVENT_PRE_TICKS = 20
 EVENT_FLATTEN_TICKS = 8             # room for a retry after the cancel grace (3 s)
