@@ -1,0 +1,451 @@
+{
+  "meta": {
+    "date": "Fri Nov 13",
+    "tape": "session_week07_20261113_214028_market.jsonl.gz",
+    "messages": 19332,
+    "logs": "Phase2/logs/20261113_123605"
+  },
+  "session": 7,
+  "block": "15:40:28\u201316:30:00",
+  "flashes": [
+    {
+      "t": "15:41:53",
+      "symbol": "META",
+      "pct": 2.24,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH META +2.24%: fair=595.37, fading with sell 41 @ 620.08 (edge 415 bps)",
+      "outcome": "FLASH META done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH META 0.022404: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "15:48:26",
+      "symbol": "NFLX",
+      "pct": 2.05,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH NFLX +2.05%: fair=759.37, fading with sell 32 @ 790.89 (edge 415 bps)",
+      "outcome": "FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH NFLX 0.020533: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "15:57:23",
+      "symbol": "GOOGL",
+      "pct": 2.01,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH GOOGL +2.01%: fair=174.70, fading with sell 143 @ 181.96 (edge 415 bps)",
+      "outcome": "FLASH GOOGL done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH GOOGL 0.020076: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "16:05:48",
+      "symbol": "NFLX",
+      "pct": 1.68,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH NFLX +1.68%: fair=679.38, fading with sell 36 @ 707.58 (edge 415 bps)",
+      "outcome": "FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH NFLX 0.016765: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "16:10:58",
+      "symbol": "AMZN",
+      "pct": 1.8,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH AMZN +1.80%: fair=199.45, fading with sell 125 @ 207.73 (edge 415 bps)",
+      "outcome": "FLASH AMZN done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH AMZN 0.01801: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "16:15:24",
+      "symbol": "NFLX",
+      "pct": -2.5,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH NFLX -2.50%: fair=650.01, fading with buy 38 @ 623.03 (edge 415 bps)",
+      "outcome": "FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH NFLX -0.024987: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "16:21:46",
+      "symbol": "ORCA",
+      "pct": -1.65,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH ORCA -1.65%: fair=27.26, fading with buy 300 @ 26.12 (edge 415 bps)",
+      "outcome": "FLASH ORCA done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH ORCA -0.016543: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "16:25:12",
+      "symbol": "GOOGL",
+      "pct": -1.8,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH GOOGL -1.80%: fair=171.27, fading with buy 145 @ 164.16 (edge 415 bps)",
+      "outcome": "FLASH GOOGL done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH GOOGL -0.017957: holding its quotes as they are for 3s",
+      "our_fills_5s": []
+    },
+    {
+      "t": "16:28:27",
+      "symbol": "AMD",
+      "pct": -2.1,
+      "trader_order_within_5s": true,
+      "reaction_ms_in_process": 0.0,
+      "fade": "FLASH AMD -2.10%: fair=134.64, fading with buy 185 @ 129.05 (edge 415 bps)",
+      "outcome": "FLASH AMD done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees",
+      "broker": "FLASH AMD -0.020963: holding its quotes as they are for 3s",
+      "our_fills_5s": [
+        {
+          "t": "16:28:29",
+          "seat": "stt_11_broker_1",
+          "side": "sell",
+          "symbol": "AMD",
+          "qty": 19,
+          "px": 137.67
+        }
+      ]
+    }
+  ],
+  "flash_check": {
+    "flashes": 9,
+    "acted_within_5s": 9,
+    "share": 1.0,
+    "median_reaction_ms_in_process": 0.0,
+    "filled": 1
+  },
+  "quota": {
+    "trader": [
+      "38",
+      "0",
+      "0.0"
+    ],
+    "broker": [
+      "3951",
+      "1923",
+      "33",
+      "0",
+      "0.0",
+      "5",
+      "94.50"
+    ],
+    "trader_stats": "STATS quota: 38 orders sent, 0 RATE_LIMITED (0.0%) | hot path: 211 msgs (5/s), per-message handling p50\u2264100\u00b5s p99\u226450000\u00b5s max=24409\u00b5s | flashes seen 9, acted on 9, filled 0, reaction median 0 ms / slowest 0 ms",
+    "broker_stats": "STATS quota: 3951 msgs sent (1923 cancels, 33 not found), 0 RATE_LIMITED (0.0%), budget 5/s | cancel fees \u2248 $94.50 (1890 \u00d7 $0.05) | flashes 9 | hot path: 96 msgs (5/s), per-message handling p50\u2264200\u00b5s p99\u226450000\u00b5s max=28623\u00b5s"
+  },
+  "connected": {
+    "trader": {
+      "share": 1.0,
+      "gaps": []
+    },
+    "broker": {
+      "share": 0.999,
+      "gaps": [
+        "16:01:35\u201316:01:38 (3s)"
+      ]
+    }
+  },
+  "upgrades_bought": [
+    {
+      "t": "15:44:32",
+      "message": "STT_11 bought Securities lending desk for $175,000 \u2014 +2,000 shares/symbol of private short locate",
+      "upgrade": "locate_desk"
+    },
+    {
+      "t": "15:44:33",
+      "message": "STT_11 bought Message quota increase for $150,000 \u2014 order/cancel rate limit doubled",
+      "upgrade": "order_quota"
+    }
+  ],
+  "rejects_in_block": {},
+  "fills_by_seat": {
+    "stt_11_broker_1": 269,
+    "stt_11_trader_1": 51
+  },
+  "scenario": [
+    {
+      "t": "15:41:53",
+      "event": "FLASH",
+      "message": "Flash: META +2.24%, reverting over 2 ticks",
+      "symbol": "META",
+      "fills_30s": 0,
+      "log": [
+        "trader: 15:41:55 FLASH META +2.24%: fair=595.37, fading with sell 41 @ 620.08 (edge 415 bps)",
+        "trader: 15:41:55 FLASH META reaction: order sent 0 ms after the event reached us",
+        "trader: 15:41:55 Order: IOC sell 41 META @ 620.08",
+        "trader: 15:41:55 order_ack -> id: 3b3f18f1-ba32-422c-b557-94483824cca7 sell 41 META @ 620.08"
+      ]
+    },
+    {
+      "t": "15:44:32",
+      "event": "UPGRADE_PURCHASED",
+      "message": "STT_11 bought Securities lending desk for $175,000 \u2014 +2,000 shares/symbol of private short",
+      "symbol": null,
+      "fills_30s": 0,
+      "log": [
+        "broker: 15:44:32 Leaderboard tick=2498652 | realized=30091.02 fills=928 net_worth=445155.48",
+        "broker: 15:44:33 Quoted AMD bid=141.5100 ask=141.9400 centre=141.9350 [venue+yahoo]",
+        "broker: 15:44:33 Leaderboard tick=2498653 | realized=30091.02 fills=928 net_worth=414393.57",
+        "broker: 15:44:34 Leaderboard tick=2498653 | realized=30091.02 fills=928 net_worth=388029.20"
+      ]
+    },
+    {
+      "t": "15:44:33",
+      "event": "UPGRADE_PURCHASED",
+      "message": "STT_11 bought Message quota increase for $150,000 \u2014 order/cancel rate limit doubled",
+      "symbol": null,
+      "fills_30s": 0,
+      "log": [
+        "broker: 15:44:33 Quoted AMD bid=141.5100 ask=141.9400 centre=141.9350 [venue+yahoo]",
+        "broker: 15:44:33 Leaderboard tick=2498653 | realized=30091.02 fills=928 net_worth=414393.57",
+        "broker: 15:44:34 Leaderboard tick=2498653 | realized=30091.02 fills=928 net_worth=388029.20",
+        "broker: 15:44:37 Quoted NFLX bid=748.5300 ask=750.8000 centre=750.4700 [venue+yahoo]"
+      ]
+    },
+    {
+      "t": "15:48:26",
+      "event": "FLASH",
+      "message": "Flash: NFLX +2.05%, reverting over 2 ticks",
+      "symbol": "NFLX",
+      "fills_30s": 4,
+      "log": [
+        "trader: 15:48:27 FLASH NFLX +2.05%: fair=759.37, fading with sell 32 @ 790.89 (edge 415 bps)",
+        "trader: 15:48:27 FLASH NFLX reaction: order sent 0 ms after the event reached us",
+        "trader: 15:48:27 Order: IOC sell 32 NFLX @ 790.89",
+        "trader: 15:48:27 order_ack -> id: 6b2c2376-c800-40f0-936b-b9b070810ff9 sell 32 NFLX @ 790.89"
+      ]
+    },
+    {
+      "t": "15:52:18",
+      "event": "CALENDAR_EVENT",
+      "message": "Earnings: TSLA moving -9.1%",
+      "symbol": "TSLA",
+      "fills_30s": 8,
+      "log": [
+        "trader: 15:52:18 EVENTGAP print TSLA -9.12%: pre_mark=306.45 fair=278.49 edge=400 bps",
+        "trader: 15:52:18 EVENTGAP entry: sell 32 TSLA @ 289.64 (fair=278.49 t+0)",
+        "trader: 15:52:18 Order: IOC sell 32 TSLA @ 289.64",
+        "trader: 15:52:20 EVENTGAP entry: sell 32 TSLA @ 289.64 (fair=278.49 t+1)"
+      ]
+    },
+    {
+      "t": "15:52:28",
+      "event": "TRADING_HALT",
+      "message": "Trading halted on TSLA: TSLA velocity halt: 5.5% move in 60s (threshold 5.0%)",
+      "symbol": "TSLA",
+      "fills_30s": 0,
+      "log": [
+        "trader: 15:52:29 HALT TSLA until tick 2499207",
+        "broker: 15:52:29 Market halt: Trading halted on TSLA: TSLA velocity halt: 5.5% move in 60s (threshold 5.0%)",
+        "broker: 15:52:29 HALT TSLA until tick 2499207"
+      ]
+    },
+    {
+      "t": "15:52:38",
+      "event": "SSR_ON",
+      "message": "TSLA is now under the short-sale rule \u2014 shorts must add liquidity above the bid",
+      "symbol": "TSLA",
+      "fills_30s": 0,
+      "log": []
+    },
+    {
+      "t": "15:57:23",
+      "event": "FLASH",
+      "message": "Flash: GOOGL +2.01%, reverting over 2 ticks",
+      "symbol": "GOOGL",
+      "fills_30s": 4,
+      "log": [
+        "trader: 15:57:24 FLASH GOOGL +2.01%: fair=174.70, fading with sell 143 @ 181.96 (edge 415 bps)",
+        "trader: 15:57:24 FLASH GOOGL reaction: order sent 0 ms after the event reached us",
+        "trader: 15:57:24 Order: IOC sell 143 GOOGL @ 181.96",
+        "trader: 15:57:26 FLASH GOOGL done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees"
+      ]
+    },
+    {
+      "t": "15:57:28",
+      "event": "TRADING_RESUMED",
+      "message": "Trading resumed on TSLA",
+      "symbol": "TSLA",
+      "fills_30s": 4,
+      "log": [
+        "trader: 15:57:29 RESUMED TSLA \u2014 trading it again",
+        "trader: 15:57:29 EVENTGAP time_stop: buy 23 TSLA @ 285.10 (fair=278.49 t+165)",
+        "trader: 15:57:29 Order: IOC buy 23 TSLA @ 285.10",
+        "trader: 15:57:32 order_ack -> id: 32cb4e8a-7fe1-468f-a929-ab3cd40249fd buy 23 TSLA @ 285.10"
+      ]
+    },
+    {
+      "t": "16:00:14",
+      "event": "CALENDAR_EVENT",
+      "message": "Econ Print: market-wide moving -2.2%",
+      "symbol": null,
+      "fills_30s": 0,
+      "log": [
+        "trader: 16:00:14 EVENTGAP print AAPL -2.20%: pre_mark=234.89 fair=229.73 edge=400 bps",
+        "trader: 16:00:14 EVENTGAP print MSFT -2.20%: pre_mark=432.12 fair=422.63 edge=400 bps",
+        "trader: 16:00:14 EVENTGAP print NVDA -2.20%: pre_mark=131.30 fair=128.41 edge=400 bps",
+        "trader: 16:00:14 EVENTGAP print TSLA -2.20%: pre_mark=283.66 fair=277.43 edge=400 bps"
+      ]
+    },
+    {
+      "t": "16:00:25",
+      "event": "SSR_ON",
+      "message": "NFLX is now under the short-sale rule \u2014 shorts must add liquidity above the bid",
+      "symbol": "NFLX",
+      "fills_30s": 0,
+      "log": [
+        "broker: 16:00:48 Quoted NFLX bid=704.2300 ask=706.3700 centre=706.1444 [venue+yahoo]",
+        "broker: 16:00:52 Quoted NFLX bid=700.1300 ask=702.2600 centre=702.0298 [venue+yahoo]",
+        "broker: 16:00:55 Quoted NFLX bid=698.7600 ask=700.8800 centre=700.6557 [venue+yahoo]"
+      ]
+    },
+    {
+      "t": "16:05:48",
+      "event": "FLASH",
+      "message": "Flash: NFLX +1.68%, reverting over 2 ticks",
+      "symbol": "NFLX",
+      "fills_30s": 1,
+      "log": [
+        "trader: 16:05:48 FLASH NFLX +1.68%: fair=679.38, fading with sell 36 @ 707.58 (edge 415 bps)",
+        "trader: 16:05:48 FLASH NFLX reaction: order sent 0 ms after the event reached us",
+        "trader: 16:05:48 Order: IOC sell 36 NFLX @ 707.58",
+        "trader: 16:05:51 FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees"
+      ]
+    },
+    {
+      "t": "16:08:50",
+      "event": "CALENDAR_EVENT",
+      "message": "Earnings: AAPL moving -5.3%",
+      "symbol": "AAPL",
+      "fills_30s": 4,
+      "log": [
+        "trader: 16:08:50 EVENTGAP print AAPL -5.28%: pre_mark=230.46 fair=218.30 edge=400 bps",
+        "trader: 16:08:50 EVENTGAP entry: sell 40 AAPL @ 227.03 (fair=218.30 t+0)",
+        "trader: 16:08:50 Order: IOC sell 40 AAPL @ 227.03",
+        "trader: 16:08:52 EVENTGAP entry: sell 40 AAPL @ 227.03 (fair=218.30 t+1)"
+      ]
+    },
+    {
+      "t": "16:09:17",
+      "event": "TRADING_HALT",
+      "message": "Trading halted on AAPL: AAPL velocity halt: 5.1% move in 60s (threshold 5.0%)",
+      "symbol": "AAPL",
+      "fills_30s": 0,
+      "log": [
+        "trader: 16:09:17 HALT AAPL until tick 2499712",
+        "broker: 16:09:17 Market halt: Trading halted on AAPL: AAPL velocity halt: 5.1% move in 60s (threshold 5.0%)",
+        "broker: 16:09:17 HALT AAPL until tick 2499712"
+      ]
+    },
+    {
+      "t": "16:10:58",
+      "event": "FLASH",
+      "message": "Flash: AMZN +1.80%, reverting over 2 ticks",
+      "symbol": "AMZN",
+      "fills_30s": 1,
+      "log": [
+        "trader: 16:11:00 FLASH AMZN +1.80%: fair=199.45, fading with sell 125 @ 207.73 (edge 415 bps)",
+        "trader: 16:11:00 FLASH AMZN reaction: order sent 0 ms after the event reached us",
+        "trader: 16:11:00 Order: IOC sell 125 AMZN @ 207.73",
+        "trader: 16:11:01 order_ack -> id: 2cda6bdb-a851-4c47-9826-9160235dd650 sell 125 AMZN @ 207.73"
+      ]
+    },
+    {
+      "t": "16:14:17",
+      "event": "TRADING_RESUMED",
+      "message": "Trading resumed on AAPL",
+      "symbol": "AAPL",
+      "fills_30s": 21,
+      "log": [
+        "trader: 16:14:18 RESUMED AAPL \u2014 trading it again",
+        "trader: 16:14:18 EVENTGAP time_stop: buy 40 AAPL @ 224.97 (fair=218.30 t+187)",
+        "trader: 16:14:18 Order: IOC buy 40 AAPL @ 224.97",
+        "trader: 16:14:19 EVENTGAP time_stop: buy 40 AAPL @ 224.97 (fair=218.30 t+188)"
+      ]
+    },
+    {
+      "t": "16:15:24",
+      "event": "FLASH",
+      "message": "Flash: NFLX -2.50%, reverting over 2 ticks",
+      "symbol": "NFLX",
+      "fills_30s": 4,
+      "log": [
+        "trader: 16:15:24 FLASH NFLX -2.50%: fair=650.01, fading with buy 38 @ 623.03 (edge 415 bps)",
+        "trader: 16:15:24 FLASH NFLX reaction: order sent 0 ms after the event reached us",
+        "trader: 16:15:24 Order: IOC buy 38 NFLX @ 623.03",
+        "trader: 16:15:27 FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees"
+      ]
+    },
+    {
+      "t": "16:17:52",
+      "event": "DIVIDEND",
+      "message": "META pays $0.50/share \u2014 longs credited, shorts debited, price marked down ex-dividend",
+      "symbol": "META",
+      "fills_30s": 0,
+      "log": [
+        "broker: 16:17:57 Quoted META bid=571.8200 ask=573.5500 centre=573.5423 [venue+yahoo]"
+      ]
+    },
+    {
+      "t": "16:21:46",
+      "event": "FLASH",
+      "message": "Flash: ORCA -1.65%, reverting over 2 ticks",
+      "symbol": "ORCA",
+      "fills_30s": 7,
+      "log": [
+        "trader: 16:21:46 FLASH ORCA -1.65%: fair=27.26, fading with buy 300 @ 26.12 (edge 415 bps)",
+        "trader: 16:21:46 FLASH ORCA reaction: order sent 0 ms after the event reached us",
+        "trader: 16:21:46 Order: IOC buy 300 ORCA @ 26.12",
+        "trader: 16:21:48 FLASH ORCA done (no fill at the edge): traded $0, pnl +0.00 after ~0.00 fees"
+      ]
+    },
+    {
+      "t": "16:25:12",
+      "event": "FLASH",
+      "message": "Flash: GOOGL -1.80%, reverting over 2 ticks",
+      "symbol": "GOOGL",
+      "fills_30s": 0,
+      "log": [
+        "trader: 16:25:12 FLASH GOOGL -1.80%: fair=171.27, fading with buy 145 @ 164.16 (edge 415 bps)",
+        "trader: 16:25:12 Gate: buy GOOGL 145 @ 164.16 -> 141 @ 164.16",
+        "trader: 16:25:12 FLASH GOOGL reaction: order sent 0 ms after the event reached us",
+        "trader: 16:25:12 Order: IOC buy 141 GOOGL @ 164.16"
+      ]
+    },
+    {
+      "t": "16:28:27",
+      "event": "FLASH",
+      "message": "Flash: AMD -2.10%, reverting over 2 ticks",
+      "symbol": "AMD",
+      "fills_30s": 3,
+      "log": [
+        "trader: 16:28:27 FLASH AMD -2.10%: fair=134.64, fading with buy 185 @ 129.05 (edge 415 bps)",
+        "trader: 16:28:27 Gate: buy AMD 185 @ 129.05 -> 180 @ 129.05",
+        "trader: 16:28:27 FLASH AMD reaction: order sent 0 ms after the event reached us",
+        "trader: 16:28:27 Order: IOC buy 180 AMD @ 129.05"
+      ]
+    },
+    {
+      "t": "16:30:00",
+      "event": "SESSION_PRECLOSE",
+      "message": "Closing auction: limit orders only \u2014 the market closes on the cross in 10 ticks",
+      "symbol": null,
+      "fills_30s": 0,
+      "log": [
+        "trader: 16:30:21 WEEK \u2192 0: quota and flash counters reset",
+        "trader: 16:30:29 Session closed \u2014 holding positions (no flatten)",
+        "broker: 16:30:00 SESSION_PRECLOSE \u2014 pulling every quote",
+        "broker: 16:30:00 Exchange error [ORDER_NOT_FOUND]: Order '3bfe76b7-49b8-47b3-8c39-6dd5bba76829' not found or not owned by stt_11_broker_1"
+      ]
+    }
+  ]
+}
