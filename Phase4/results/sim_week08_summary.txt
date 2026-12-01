@@ -1,0 +1,22 @@
+### stt_11_trader_1: 1620 lines 19:56:36.867–19:56:40.569, ticks 13.0–1412.0  ({'tick': 1400, 'signal': 69, 'order': 61, 'fill': 61, 'event': 14, 'ipo': 1, 'risk': 2, 'gate': 12})
+equity 158,030.11 → 159,318.06 (min 157,355.75, max 160,113.11); session P&L last +1,287.95, worst -674.36
+tick states: idle 1331, leadlag 34, signal 15, probe 11, ml 8, position_stop 1
+signals by role: leadlag 34, signal 15, probe 11, ml 8, position_stop 1
+orders: sent on primary: 61
+fills (shares, net cash): leadlag@primary 98 sh -54, ml@primary 40 sh -9, position_stop@primary 20 sh +13,575, probe@primary 30 sh -19, signal@primary 320 sh +513
+gate: blocked ×8 (risk: position stop cool-down); shrunk ×1 (cash: 90% of 94918); shrunk ×1 (cash: 90% of 92983); shrunk ×1 (cash: 90% of 84121); shrunk ×1 (cash: 90% of 90581)
+  EVT  19:56:37.263 t161.0: IPO_OPEN LUNA book is OPEN — subscribe with quantity and max price ($45.00–52.00) before t450
+  IPO  19:56:37.263 t161.0: bid 153 LUNA @ 52.0 (top of range, 8% of cash, cap 400 shares)
+  EVT  19:56:37.616 t311.0: CALENDAR_EVENT Earnings: GOOGL moving +4.3%
+  EVT  19:56:37.653 t324.0: TRADING_HALT Trading halted on GOOGL: GOOGL velocity halt: 5.3% move in 60s (threshold 5.0%)
+  EVT  19:56:38.104 t461.0: IPO_PRICED LUNA priced at $52.00 — 13,199 shares subscribed for 3,000 offered; lists t550
+  EVT  19:56:38.406 t561.0: IPO_LISTED LUNA is now trading — offered at $52.00. Where it belongs is yours to discover.
+  EVT  19:56:38.582 t630.0: TRADING_RESUMED Trading resumed on GOOGL
+  EVT  19:56:38.812 t711.0: CALENDAR_EVENT Earnings: NFLX moving -7.2%
+  RISK 19:56:38.827 t717.0: kill=[] [] cooldown=['NFLX'] session P&L 143.26
+  EVT  19:56:38.830 t718.0: TRADING_HALT Trading halted on NFLX: NFLX velocity halt: 5.4% move in 60s (threshold 5.0%)
+  EVT  19:56:38.850 t724.0: SSR_ON NFLX is now under the short-sale rule — shorts must add liquidity above the bid
+  EVT  19:56:39.584 t1011.0: CALENDAR_EVENT Econ Print: market-wide moving +2.9%
+  EVT  19:56:39.617 t1019.0: TRADING_RESUMED Trading resumed on NFLX
+  RISK 19:56:39.808 t1081.0: kill=[] [] cooldown=[] session P&L 1248.66
+

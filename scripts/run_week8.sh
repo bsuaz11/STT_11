@@ -11,7 +11,10 @@
 #           venue's maker fee, and stands aside where makers pay (the primary).
 #
 # Each seat restarts if it dies, the Mac stays awake, and logs go to
-# Phase4/logs/<start time>/<seat>.log. The address comes from .env (hosted
+# Phase4/logs/<start time>/<seat>.log, with the structured decision log beside
+# it (<seat>.decisions.jsonl, team/decision_log.py). Health during the block:
+#   python scripts/decisions.py watch Phase4/logs/<start time>
+# The address comes from .env (hosted
 # arena) unless EXCHANGE_URL is set in the shell. Ctrl-C stops everything.
 # Manual kill switch at any time: python scripts/kill_switch.py on [--flatten]
 set -u
@@ -28,7 +31,8 @@ SEATS="${SEATS:-stt_11_trader_1 stt_11_broker_1}"
 RESTART_DELAY="${RESTART_DELAY:-3}"
 LOGDIR="${LOGDIR:-Phase4/logs/$(date +%Y%m%d_%H%M%S)}"
 mkdir -p "$LOGDIR"
-echo "Logs: $LOGDIR"
+export DECISION_LOG="${DECISION_LOG:-$LOGDIR}"
+echo "Logs: $LOGDIR  (monitor: python scripts/decisions.py watch $DECISION_LOG)"
 
 run_seat() {
     seat="$1"
