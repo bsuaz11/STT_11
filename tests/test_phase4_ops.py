@@ -176,7 +176,7 @@ def test_the_broker_logs_its_quotes_fills_and_state(tmp_path, monkeypatch):
     owner.dlog.close()
     kinds = [r["kind"] for r in read(tmp_path / "b.jsonl")]
     assert kinds == ["tick", "reject", "fill"]
-    assert all(r["venue"] == "primary" for r in read(tmp_path / "b.jsonl"))
+    assert all(r["venue"] == b.venue for r in read(tmp_path / "b.jsonl"))   # one label per bot
 
 
 # ═══ 2. Hot-path fixes keep their behaviour ══════════════════════════════
