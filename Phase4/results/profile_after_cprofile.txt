@@ -1,0 +1,41 @@
+after: session_week06_20261106_214023_market.jsonl.gz, 47861 messages, 7 runs, git 7463295+dirty
+stage          n   mean µs   p50 µs   p90 µs   p99 µs    max µs
+parse      47861      7.67     8.04     9.21    10.92      51.2
+book       42337      8.51     4.00    14.12    44.42     218.0
+decide      4302     25.41    31.25    40.75    72.04     144.3
+tick        2151    388.72   420.04   513.13   870.22    1855.7
+orders proposed 95, passed gate 91, decision-log lines 2296
+
+         4162573 function calls (4162547 primitive calls) in 1.760 seconds
+
+   Ordered by: internal time
+   List reduced from 546 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    47863    0.208    0.000    0.208    0.000 /Users/brettsuazo/miniforge3/lib/python3.13/json/decoder.py:351(raw_decode)
+    23929    0.172    0.000    0.460    0.000 /Users/brettsuazo/STT_Base/STT_11/team/ml_features.py:273(_step)
+    23929    0.156    0.000    0.206    0.000 /Users/brettsuazo/STT_Base/STT_11/team/ml_features.py:78(_rsi_c)
+        1    0.137    0.137    1.772    1.772 /Users/brettsuazo/STT_Base/STT_11/Phase4/profile_hot_path.py:139(replay)
+    48047    0.100    0.000    0.100    0.000 {method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects}
+    42337    0.052    0.000    0.064    0.000 /Users/brettsuazo/STT_Base/STT_11/engine/trader/trader.py:124(update_book)
+    42337    0.051    0.000    0.072    0.000 /Users/brettsuazo/STT_Base/STT_11/team/venues.py:85(on_book)
+    42337    0.046    0.000    0.087    0.000 /Users/brettsuazo/STT_Base/STT_11/team/trader.py:1107(on_book)
+   173399    0.046    0.000    0.057    0.000 /Users/brettsuazo/STT_Base/STT_11/team/common.py:57(now)
+    47863    0.044    0.000    0.291    0.000 /Users/brettsuazo/miniforge3/lib/python3.13/json/decoder.py:340(decode)
+    39456    0.043    0.000    0.573    0.000 /Users/brettsuazo/STT_Base/STT_11/team/ml_signal.py:211(on_snapshot)
+   359985    0.041    0.000    0.041    0.000 {method 'get' of 'dict' objects}
+    47861    0.032    0.000    0.158    0.000 /Users/brettsuazo/STT_Base/STT_11/engine/shared/messages.py:418(parse_message)
+    47863    0.027    0.000    0.328    0.000 /Users/brettsuazo/miniforge3/lib/python3.13/json/__init__.py:304(loads)
+    95726    0.023    0.000    0.023    0.000 {method 'match' of 're.Pattern' objects}
+   311047    0.023    0.000    0.023    0.000 {built-in method math.isnan}
+     4302    0.021    0.000    0.181    0.000 /Users/brettsuazo/STT_Base/STT_11/team/trader.py:364(_decide)
+    42337    0.021    0.000    0.607    0.000 /Users/brettsuazo/STT_Base/STT_11/team/trader.py:466(ml_on_book)
+   189000    0.020    0.000    0.020    0.000 {built-in method time.perf_counter_ns}
+   197417    0.019    0.000    0.019    0.000 {built-in method math.log}
+     4274    0.015    0.000    0.064    0.000 /Users/brettsuazo/STT_Base/STT_11/team/trader.py:431(_leadlag_order)
+    33370    0.015    0.000    0.479    0.000 /Users/brettsuazo/STT_Base/STT_11/team/ml_features.py:252(update)
+    47861    0.015    0.000    0.115    0.000 /Users/brettsuazo/miniforge3/lib/python3.13/site-packages/pydantic/main.py:693(model_validate)
+   104303    0.014    0.000    0.020    0.000 /Users/brettsuazo/STT_Base/STT_11/team/ml_signal.py:225(<genexpr>)
+     2296    0.014    0.000    0.014    0.000 /Users/brettsuazo/miniforge3/lib/python3.13/json/encoder.py:207(iterencode)
+
+

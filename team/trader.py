@@ -58,6 +58,7 @@ from team.common import (
     team_positions,
 )
 from team.config import CAPITAL
+from team.decision_log import DecisionLog
 from team.leadlag import LeadLagSignal
 from team.ml_signal import MLSignal
 from team.risk import TRADER_LIMITS, RiskManager
@@ -111,6 +112,11 @@ SHORT_REJECTS = ("SHORTS_LOCKED", "SSR_RESTRICTED", "BORROW_UNAVAILABLE")
 
 # ── Execution ────────────────────────────────────────────────────────────
 PENDING_TICKS = 1.0           # an IOC with no fill by now is dead
+# …but its fills can land later than that: with the venue latency on since
+# week 7, acks and fills came back 1–2 s after the send (Nov 20: a kill-switch
+# flatten re-sent LUNA sells before the first ones' fills arrived and sold 23
+# shares past flat). Shares stay "in flight" for the gate this long.
+INFLIGHT_TICKS = 3.0
 FILL_SETTLE_TICKS = 0.15      # after a fill, wait this long for the rest of the IOC
 SLIP_BPS = 20                 # how far through the touch a probe or stop IOC reaches
 MIN_SHOCK_PCT = 0.005         # ignore teacher SHOCK moves smaller than this
@@ -144,8 +150,9 @@ ML_FEE_SLACK = 1.5            # stand aside if the route's taker fee > this × t
 # ── IPO ──────────────────────────────────────────────────────────────────
 # Each seat bids this share of its cash at the top of the range (the sure
 # allocation). The allocation can only be sold on the primary, at its fee
-# (200 bps in week 7), so the stake is kept small: $8k at LUNA's $52 top is
-# ~150 shares; a deal that breaks 10% costs under 1% of the seat.
+# (200 bps in week 7, 400 on Nov 20), so the stake is kept small: on a $100k
+# seat, $8k at LUNA's $52 top is ~150 shares and a deal that breaks 10% costs
+# under 1% of the seat. (Nov 20 the seat held ~$226k of cash: it bid 348.)
 IPO_CASH_SHARE = 0.08
 IPO_MAX_SHARES = 400
 IPO_RETRY_TICKS = 5           # resend an indication with no confirmation
@@ -263,6 +270,7 @@ class MyTrader(Trader):
                                 float(CAPITAL.get(self.team_id, _trader_config.STARTING_CASH)),
                                 kill_dir=kill_dir)
         self._closing_sig: Signal | None = None   # the order a stop or the kill switch wants
+        self._closed_by: dict[str, str] = {}      # symbol -> the guard that last closed it (logs)
         env_roles = os.environ.get("TRADER_ROLES")
         self.roles = roles if roles is not None else (
             {r.strip() for r in env_roles.split(",") if r.strip()} if env_roles
@@ -332,41 +340,92 @@ class MyTrader(Trader):
         self._quota_backoff_until = 0.0
         self.hot = HotPathMeter()
         self._stats_at = time.monotonic()
+        # Structured decision log (team/decision_log.py); run() opens the file.
+        self.dlog = DecisionLog(None, self.team_id, self.clock.now)
+        self._dlog_tick = -1
+        self._dlog_risk: tuple | None = None
+        self._equity_now: float | None = None
 
     # ── Each tick ───────────────────────────────────────────────────────
     def on_tick(self, market: MarketData, portfolio: Portfolio) -> Signal | None:
-        """Refresh state, then: risk off > flash > signal > listing exit > probe."""
+        """Refresh state, then: risk off > flash > signal > listing exit > probe.
+        Logs the seat's state once a tick and every order a role proposes."""
+        sig, source = self._decide(market, portfolio)
+        if self.dlog.enabled:
+            tick = int(self.clock.now())
+            if tick != self._dlog_tick:
+                self._dlog_tick = tick
+                self._log_state(market, portfolio, source)
+            if sig is not None:
+                self.dlog.write("signal", source=source, symbol=sig.symbol, side=sig.side,
+                                qty=sig.quantity, px=sig.price)
+        return sig
+
+    def _decide(self, market: MarketData, portfolio: Portfolio) -> tuple[Signal | None, str]:
+        """(order or None, what produced it — or why nothing could)."""
         self._cash = portfolio.cash
         for sym in self.halts.expired():
             self._on_resumed(sym)
         if self._in_auction or self._liquidated or self._stood_down:
-            return None
+            return None, ("auction" if self._in_auction else
+                          "liquidated" if self._liquidated else "stood_down")
         for sym in market.symbols():
             if sym not in self._open_mid:
                 mid = market.mid_price(sym)
                 if mid:
                     self._open_mid[sym] = mid
 
-        equity = self._equity(market, portfolio)
+        equity = self._equity_now = self._equity(market, portfolio)
         decision = self.risk.update(self.clock.now(), equity, portfolio.positions,
                                     self._marks(market, portfolio))
         if decision.flatten_all:                  # kill switch with flatten
-            return self._reduce_largest(market, portfolio, "KILL SWITCH flatten")
+            return self._reduce_largest(market, portfolio, "KILL SWITCH flatten"), "kill_flatten"
         if decision.kill:                         # kill switch: send nothing new
-            return None
+            return None, "kill"
         for sym in decision.flatten:              # per-position stop
             sig = self._close(sym, market, portfolio, "POSITION STOP")
             if sig is not None:
-                return sig
+                return sig, "position_stop"
         self._risk_off = equity < self._risk_off_level()
         if self._risk_off:
-            return self._reduce_largest(market, portfolio, "RISK OFF")
-        return (self._flash_order(market, portfolio)
-                or self._signal_order(market, portfolio)
-                or self._leadlag_order(market, portfolio)
-                or self._ml_order(market, portfolio)
-                or self._listing_exit(market, portfolio)
-                or self._probe_order(market, portfolio))
+            return self._reduce_largest(market, portfolio, "RISK OFF"), "risk_off"
+        for name, role in (("flash", self._flash_order), ("signal", self._signal_order),
+                           ("leadlag", self._leadlag_order), ("ml", self._ml_order),
+                           ("listing", self._listing_exit), ("probe", self._probe_order)):
+            sig = role(market, portfolio)
+            if sig is not None:
+                return sig, name
+        return None, "idle"
+
+    def _risk_state(self) -> dict[str, Any]:
+        """The risk layer's state, as the tick and risk records show it."""
+        r, now = self.risk, self.clock.now()
+        return {"kill": r.kill.reasons() if r.kill.active(now) else [],
+                "flatten": r.kill.flatten(now), "soft_stop": r.session.soft,
+                "hard_stop": r.session.hard, "risk_off": self._risk_off,
+                "cooldown": sorted(s for s, t in r.book.cooldown.items() if t > now)}
+
+    def _log_state(self, market: MarketData, portfolio: Portfolio, source: str) -> None:
+        """The once-a-tick line: what the seat holds, what it is worth, what
+        the risk layer allows, and what each role has open."""
+        risk = self._risk_state()
+        key = (tuple(risk["kill"]), risk["flatten"], risk["soft_stop"], risk["hard_stop"],
+               risk["risk_off"], tuple(risk["cooldown"]))
+        if key != self._dlog_risk:
+            if self._dlog_risk is not None:
+                self.dlog.write("risk", **risk, session_pnl=round(self.risk.session.pnl, 2))
+            self._dlog_risk = key
+        probe = self._probe.symbol if self._probe is not None and self._probe.phase != "done" else None
+        self.dlog.write(
+            "tick", state=source,
+            equity=None if self._equity_now is None else round(self._equity_now, 2),
+            session_pnl=round(self.risk.session.pnl, 2), cash=round(portfolio.cash, 2),
+            pos={s: q for s, q in portfolio.positions.items() if q},
+            risk=risk, halted=sorted(s for s in self._ref if self.halts.is_halted(s)),
+            open={"signal": sorted(self.signal.plans), "flash": sorted(self._flash),
+                  "leadlag": sorted(self.leadlag.trades), "ml": sorted(self._ml_open),
+                  "listing": sorted(self._listings), "probe": probe},
+            inflight=len(self._inflight), msgs=self.msgs_sent, rate_limited=self.rate_limited)
 
     # ── Role: lead-lag (week 8) ─────────────────────────────────────────
     def _leadlag_order(self, market: MarketData, portfolio: Portfolio) -> Signal | None:
@@ -758,6 +817,9 @@ class MyTrader(Trader):
         self._ipo[symbol] = {"qty": qty, "px": hi, "tries": 1,
                              "next": self.clock.now() + IPO_RETRY_TICKS}
         logger.info("IPO %s: bidding %d at %.2f", symbol, qty, hi)
+        self.dlog.write("ipo", symbol=symbol, qty=qty, px=hi, range=[lo, hi], deal_shares=shares,
+                        cash=round(cash, 2), why=f"top of range, {IPO_CASH_SHARE:.0%} of cash, "
+                        f"cap {IPO_MAX_SHARES} shares")
         return qty, hi
 
     def pending_ipo(self) -> IPOSubscribe | None:
@@ -826,8 +888,13 @@ class MyTrader(Trader):
 
     def _marks(self, market: MarketData, portfolio: Portfolio) -> dict[str, float]:
         """Venue marks for every symbol held or quoted."""
-        syms = set(self._ref) | {s for s, q in portfolio.positions.items() if q}
-        return {s: m for s in syms if (m := self._mark(s, market))}
+        # A symbol with a venue mark IS its mark (_mark's first choice), so
+        # copy those in one pass; only held symbols without one need _mark.
+        marks = {s: m for s, m in self._ref.items() if m}
+        for s, q in portfolio.positions.items():
+            if q and s not in marks and (m := self._mark(s, market)):
+                marks[s] = m
+        return marks
 
     def _close(self, sym: str, market: MarketData, portfolio: Portfolio,
                why: str) -> Signal | None:
@@ -846,6 +913,7 @@ class MyTrader(Trader):
             return None
         self._mark_pending(sym)
         logger.warning("%s: %s %d %s @ %.2f", why, side, abs(qty), sym, px)
+        self._closed_by[sym] = why
         self._end_strategies(sym, why)
         self._closing_sig = Signal(symbol=sym, side=side,
                                    quantity=min(abs(qty), MAX_ORDER_SHARES), price=px)
@@ -918,11 +986,28 @@ class MyTrader(Trader):
         else:
             room = min(pos + max_short, team + team_cap) - flying
             shrinks = max(0, pos) - flying
-        allowed = shrinks if self._risk_off else max(room, shrinks)
-        qty = min(qty, allowed, MAX_ORDER_SHARES)
+        # A close (stop, kill-switch flatten) never goes past flat, counting
+        # the shares of earlier closes still in flight.
+        allowed = shrinks if (self._risk_off or closing) else max(room, shrinks)
+        cut = why if risk_qty < sig.quantity else None
+        if allowed < qty:
+            if closing:
+                cut = f"closing: pos={pos} minus {flying} in flight"
+            elif self._risk_off:
+                cut = "reduce-only (risk off)"
+            else:
+                cut = (f"seat/team position limit: pos={pos} in flight={flying} "
+                       f"caps=+{max_long}/-{max_short} team={team}")
+        qty = min(qty, allowed)
+        if qty > MAX_ORDER_SHARES:
+            qty, cut = MAX_ORDER_SHARES, f"max order size {MAX_ORDER_SHARES}"
         if side == "buy" and px > 0:              # the venue checks cash on every buy
-            qty = min(qty, int(portfolio.cash * CASH_USE / px))
+            afford = int(portfolio.cash * CASH_USE / px)
+            if afford < qty:
+                qty, cut = afford, f"cash: {CASH_USE:.0%} of {portfolio.cash:.0f}"
         if qty <= 0:
+            if closing:
+                return self._blocked(sig, f"closing: pos={pos}, {flying} already in flight")
             return self._blocked(sig, "risk off: reduce-only" if self._risk_off else
                                  f"limit: pos={pos} in flight={flying} "
                                  f"caps=+{max_long}/-{max_short} team={team}")
@@ -932,21 +1017,26 @@ class MyTrader(Trader):
             # either side (a stale bid above it after a crash).
             band = max(0.0, self._luld - LULD_MARGIN_PCT)
             lo, hi = -int(-ref * (1 - band) * 100) / 100, int(ref * (1 + band) * 100) / 100
-            px = min(max(px, lo), hi)
+            if not lo <= px <= hi:
+                px, cut = min(max(px, lo), hi), cut or f"price clamped into the LULD band {lo}–{hi}"
         if closing:
             logger.info("Gate: closing order %s %s %d passed the risk layer", side, sym, qty)
         if qty != sig.quantity or px != sig.price:
             logger.info("Gate: %s %s %d @ %.2f -> %d @ %.2f", side, sym,
                         sig.quantity, sig.price, qty, px)
+            self.dlog.write("gate", outcome="shrunk", symbol=sym, side=side, qty_in=sig.quantity,
+                            px_in=sig.price, qty=qty, px=px, why=cut, closing=closing)
         return Signal(symbol=sym, side=side, quantity=qty, price=px)
 
     def _blocked(self, sig: Signal, why: str) -> None:
         logger.info("Gate blocked %s %d %s: %s", sig.side, sig.quantity, sig.symbol, why)
+        self.dlog.write("gate", outcome="blocked", symbol=sig.symbol, side=sig.side,
+                        qty_in=sig.quantity, px_in=sig.price, why=why)
 
     def note_sent(self, sig: Signal) -> None:
         """Count an IOC as in flight until its fills land or it dies, and time
         the reaction to a flash on its first order."""
-        self._inflight.append([self.clock.now() + PENDING_TICKS, sig.symbol, sig.side, sig.quantity])
+        self._inflight.append([self.clock.now() + INFLIGHT_TICKS, sig.symbol, sig.side, sig.quantity])
         self.msgs_sent += 1
         self.risk.on_send(self.clock.now())
         ft = self._flash.get(sig.symbol)
@@ -986,6 +1076,18 @@ class MyTrader(Trader):
                     ", ".join(f"{v.name} {v.orders} orders ({v.taker * 1e4:.0f} bps"
                               f"{'' if v.primary or v.connected else ', down'})"
                               for v in [self.venue_primary] + [lk.state for lk in self.venue_links]))
+        if self.dlog.enabled:
+            hot = self.hot
+            self.dlog.write(
+                "stats", msgs=sent, rate_limited=self.rate_limited,
+                rate_limited_pct=round(100 * self.rate_limited / max(1, sent + self.rate_limited), 2),
+                hot={"n": hot.n, "p50_us": hot.pct(0.5), "p99_us": hot.pct(0.99),
+                     "max_us": round(hot.max_us, 1)},
+                flash=self.flash_summary(), leadlag=self.leadlag.summary(),
+                ml=self.ml.summary() if self.ml is not None else None,
+                venues=[{"name": v.name, "orders": v.orders, "taker_bps": round(v.taker * 1e4, 1),
+                         "up": v.primary or v.connected}
+                        for v in [self.venue_primary] + [lk.state for lk in self.venue_links]])
         self.hot.reset()
 
     def _in_flight(self, sym: str, side: str) -> int:
@@ -1078,6 +1180,11 @@ class MyTrader(Trader):
         me = next((e for e in msg.traders if e.get("team_id") == self.team_id), None)
         if me is None:
             return
+        self.dlog.write("board", net_worth=me.get("net_worth"), cash=me.get("cash"),
+                        realized=me.get("realized_pnl"), unrealized=me.get("unrealized_pnl"),
+                        fees=me.get("total_fees_paid"), trades=me.get("trade_count"),
+                        rank=1 + msg.traders.index(me),
+                        pos={s: q for s, q in (me.get("positions") or {}).items() if q})
         if self._capital is None and "net_worth" in me:
             self._capital = capital_baseline(float(me["net_worth"]), CAPITAL.get(self.team_id))
         if self.portfolio is not None and "positions" in me:
@@ -1124,6 +1231,7 @@ class MyTrader(Trader):
     def on_reject(self, code: str | None, message: str | None) -> None:
         """React to a venue reject: shorts, halts, liquidation, IPO cash."""
         logger.warning("REJECT [%s]: %s", code, message)
+        self.dlog.write("reject", code=code, message=message)
         self.risk.on_reject(code, self.clock.now())
         if code == "RATE_LIMITED":                # the team's quota is spent: ease off
             self.rate_limited += 1
@@ -1140,9 +1248,13 @@ class MyTrader(Trader):
                 ind["qty"] = max(1, ind["qty"] // 2)
                 ind["next"] = self.clock.now()
 
-    def on_fill(self, side: str, symbol: str, quantity: int, price: float) -> None:
+    def on_fill(self, side: str, symbol: str, quantity: int, price: float,
+                venue: str = "primary") -> None:
         """Settle the in-flight count and charge the fill to the plan or the probe."""
         now = self.clock.now()
+        if self.dlog.enabled:
+            self.dlog.write("fill", venue=venue, side=side, symbol=symbol, qty=quantity, px=price,
+                            role=self._owner_of(symbol))
         self.risk.on_fill(symbol, side, quantity, price)
         if self._is_pending(symbol):              # an IOC fills at once; let the rest land
             self._pending[symbol] = min(self._pending[symbol], now + FILL_SETTLE_TICKS)
@@ -1172,9 +1284,34 @@ class MyTrader(Trader):
         elif self._probe is not None and self._probe.symbol == symbol and self._probe.phase != "done":
             self._probe.on_fill(side, quantity, now)
 
+    def _owner_of(self, symbol: str) -> str:
+        """The role a fill in `symbol` is charged to (the same order on_fill uses)."""
+        if symbol in self.signal.plans:
+            return "signal"
+        if symbol in self.leadlag.trades:
+            return "leadlag"
+        if symbol in self._ml_open:
+            return "ml"
+        if symbol in self._flash:
+            return "flash"
+        if self._probe is not None and self._probe.symbol == symbol and self._probe.phase != "done":
+            return "probe"
+        if symbol in self._listings:
+            return "ipo"
+        if symbol in self._closed_by:                 # a stop / kill-switch / risk-off close
+            return self._closed_by[symbol].lower().replace(" ", "_")
+        if symbol in self._offer:                     # an allocation not yet listed
+            return "ipo"
+        return "other"
+
     def on_event(self, event: str, message: str, data: dict) -> None:
         """Session events: halts, prints, fees, SSR, auctions, IPO, liquidation."""
         logger.info("Event: %s | %s | %s", event, message, data)
+        if self.dlog.enabled:
+            # The scenario blob is a page long and the same every session: keep its
+            # header only.
+            slim = {k: v for k, v in data.items() if k not in ("scenario", "config", "events")}
+            self.dlog.write("event", event=event, message=message, data=slim)
         self.clock.note(data.get("tick"))
         for sym in self.halts.on_event(event, data):
             self._on_resumed(sym)
@@ -1233,7 +1370,7 @@ class MyTrader(Trader):
     def on_venue_fill(self, side: str, symbol: str, quantity: int, price: float, venue: str) -> None:
         """A fill on an extra venue: the strategies account for it like any other."""
         logger.info("Fill on %s: %s %d %s @ %.2f", venue, side, quantity, symbol, price)
-        self.on_fill(side, symbol, quantity, price)
+        self.on_fill(side, symbol, quantity, price, venue=venue)
 
     def on_venue_reject(self, code: str | None, message: str | None, venue: str) -> None:
         """A reject on an extra venue. Its halts are its own (the link tracks
@@ -1245,6 +1382,7 @@ class MyTrader(Trader):
 
     def run(self) -> None:
         """Connect and trade until interrupted."""
+        self.dlog = DecisionLog.from_env(self.team_id, self.clock.now)
         logging.basicConfig(level=logging.INFO,
                             format="%(asctime)s  %(levelname)-8s  %(message)s",
                             datefmt="%H:%M:%S")
@@ -1268,22 +1406,25 @@ class _WireTap:
     async def _tap(self) -> AsyncIterator[str]:
         hot = self._bot._owner.hot
         clock = time.perf_counter
-        async for raw in self._ws:
-            t0 = clock()
-            if '"order_ack"' in raw:
-                try:
-                    self._bot.on_ack(raw)
-                except Exception:
-                    logger.exception("ignoring unreadable order_ack")
-            elif '"error"' in raw:
-                try:
-                    msg = json.loads(raw)
-                    if msg.get("type") == "error":
-                        self._bot._owner.on_reject(msg.get("code"), msg.get("message"))
-                except Exception:
-                    logger.exception("ignoring unreadable error")
-            yield raw                             # listen() handles it before we resume
-            hot.record(clock() - t0)
+        try:
+            async for raw in self._ws:
+                t0 = clock()
+                if '"order_ack"' in raw:
+                    try:
+                        self._bot.on_ack(raw)
+                    except Exception:
+                        logger.exception("ignoring unreadable order_ack")
+                elif '"error"' in raw:
+                    try:
+                        msg = json.loads(raw)
+                        if msg.get("type") == "error":
+                            self._bot._owner.on_reject(msg.get("code"), msg.get("message"))
+                    except Exception:
+                        logger.exception("ignoring unreadable error")
+                yield raw                         # listen() handles it before we resume
+                hot.record(clock() - t0)
+        finally:                                  # the socket closed (or the bot is stopping)
+            self._bot._owner.dlog.write("conn", status="disconnected", venue="primary")
 
 
 class _CombinedStrategy:
@@ -1349,6 +1490,8 @@ class TakerBot(_AdaptedTraderBot):
         await super().connect()
         self._ws = _WireTap(self._ws, self)
         self._owner.risk.on_connect(self._owner.clock.now())
+        self._owner.dlog.write("conn", status="connected", venue="primary",
+                               url=_trader_config.EXCHANGE_URL)
         # A reconnect gets no PortfolioUpdate until the first fill, so cash and
         # positions come from the leaderboard (every ~2 s) until one arrives.
         self._portfolio_synced = False
@@ -1479,6 +1622,8 @@ class TakerBot(_AdaptedTraderBot):
         if r is None:
             logger.info("Route: no venue can take %s %d %s @ %.2f — dropped",
                         gated.side, gated.quantity, gated.symbol, gated.price)
+            owner.dlog.write("order", status="no_route", symbol=gated.symbol, side=gated.side,
+                             qty=gated.quantity, px=gated.price)
             owner.order_held(gated.symbol)
             return
         # Quotas are per venue: the primary's is the team's (shared with the
@@ -1490,6 +1635,8 @@ class TakerBot(_AdaptedTraderBot):
         if len(sent) >= cap or (r.venue == "primary" and owner.quota_backoff() and not urgent):
             logger.info("Quota: holding %s %d %s for %s (%d sent in the last second)",
                         gated.side, gated.quantity, gated.symbol, r.venue, len(sent))
+            owner.dlog.write("order", status="held_quota", symbol=gated.symbol, side=gated.side,
+                             qty=gated.quantity, px=gated.price, venue=r.venue, sent_1s=len(sent))
             owner.order_held(gated.symbol)
             return
         out = Signal(symbol=gated.symbol, side=gated.side, quantity=r.quantity, price=r.price)
@@ -1501,13 +1648,20 @@ class TakerBot(_AdaptedTraderBot):
             else:
                 link = next(lk for lk in self.links if lk.state.name == r.venue)
                 if not await link.send_order(out.symbol, out.side, out.quantity, out.price):
+                    owner.dlog.write("order", status="venue_refused", symbol=out.symbol, side=out.side,
+                                     qty=out.quantity, px=out.price, venue=r.venue)
                     owner.order_held(out.symbol)
                     return
-        except Exception:
+        except Exception as exc:
             logger.exception("Order send failed: %s %d %s — dropped", out.side, out.quantity, out.symbol)
+            owner.dlog.write("order", status="send_failed", symbol=out.symbol, side=out.side,
+                             qty=out.quantity, px=out.price, venue=r.venue, error=repr(exc))
             return
         sent.append(now)
         owner.note_sent(out)
+        owner.dlog.write("order", status="sent", type="ioc", symbol=out.symbol, side=out.side,
+                         qty=out.quantity, px=out.price, venue=r.venue, route=r.why,
+                         urgent=urgent, pinned=pinned)
         logger.info("Order: IOC %s %d %s @ %.2f on %s (%s)",
                     out.side, out.quantity, out.symbol, out.price, r.venue, r.why)
 

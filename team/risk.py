@@ -38,6 +38,7 @@ from __future__ import annotations
 import logging
 import os
 import pathlib
+import time
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -46,7 +47,8 @@ logger = logging.getLogger(__name__)
 
 KILL_DIR = pathlib.Path(os.environ.get(
     "STT_KILL_DIR", pathlib.Path(__file__).resolve().parent.parent / "Phase2" / "state"))
-KILL_FILE_POLL_TICKS = 1.0          # stat() the kill files at most this often
+KILL_FILE_POLL_TICKS = 1.0          # stat() the kill directory at most this often
+MTIME_SETTLE_NS = 2_000_000_000     # a folder mtime younger than this may hide a new file
 
 # Rejects that are the normal cost of quoting, not a sign that we are broken:
 # a cancel racing a fill, and self-trade prevention against our own seat.
@@ -118,6 +120,12 @@ class KillSwitch:
         self.kill_dir = kill_dir if kill_dir is not None else KILL_DIR
         self._trips: dict[str, _Trip] = {}
         self._polled_at = float("-inf")
+        # Creating or deleting a kill file changes the directory's mtime, so
+        # one stat() of the directory answers "anything new?" without the two
+        # failed open()s (~40 µs a tick) it took before. While a file is
+        # present it is re-read every poll (it may change from stop to flatten).
+        self._dir_mtime: int | None = -1
+        self._file_seen = False
         self.history: list[tuple[float, str, str]] = []   # (tick, "trip"/"release", reason)
 
     def trip(self, reason: str, now: float, *, flatten: bool = False,
@@ -158,6 +166,17 @@ class KillSwitch:
         if now - self._polled_at < KILL_FILE_POLL_TICKS:
             return
         self._polled_at = now
+        try:
+            mtime: int | None = os.stat(self.kill_dir).st_mtime_ns
+        except OSError:
+            mtime = None                            # no directory: no kill file
+        # Filesystems stamp mtimes with a coarse clock (Linux: a few ms), so a
+        # file created in the same few ms as the last change leaves the mtime
+        # as it was. Trust the cache only once the mtime is a while old.
+        settled = mtime is None or time.time_ns() - mtime > MTIME_SETTLE_NS
+        if mtime == self._dir_mtime and settled and not self._file_seen:
+            return
+        self._dir_mtime = mtime
         found = None
         for path in (self.kill_dir / "KILL", self.kill_dir / f"KILL.{self.seat}"):
             try:
@@ -168,6 +187,7 @@ class KillSwitch:
             except OSError:
                 found = ""                          # unreadable but present: still a kill
                 break
+        self._file_seen = found is not None
         if found is not None:
             self.trip("manual", now, flatten="flatten" in found)
         elif "manual" in self._trips:

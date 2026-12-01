@@ -1,0 +1,102 @@
+Session 8 (Fri Nov 20) — block 15:40:22–16:30:00
+tape: session_week08_20261120_214022_market.jsonl.gz (30132 messages via scripts/replay_session.load)
+logs: Phase4/logs/20261120_151210
+
+Connected (from the seats' logs): trader 100.0%, broker 100.0%
+Our fills on the recorded venue: stt_11_trader_1 91
+
+VENUES: trader IOCs in the block by venue {'primary': 103, '2026Autumn 3': 6, 'Group 8': 2}
+  broker fill lines by venue {'primary': 8062}
+  trader STATS quota: 111 orders sent, 0 RATE_LIMITED (0.0%) | hot path: 200 msgs (9/s), per-message handling p50≤100µs p99≤50000µs max=26168µs | flashes seen 0, acted on 0, filled 0 | leadlag: 0 triggers acted on (0 ramp), 12 closed, flat-trade cash +54.57 | venues: primary 109 orders (400 bps), 3-sigma 2 orders (15 bps), STT_11 0 orders (7 bps), Group 8 2 orders (8 bps), 2026Autumn 3 10 orders (10 bps)
+
+LEAD-LAG: 6 follower orders in the block, 6 in the predicted direction (100%); last at 15:46:00
+  15:40:24 ramp   AMD→GOOGL: bot saw -103.6 bps, tape None bps over the lag → sell (predicted sell) OK
+  15:40:24 ramp   NFLX→AMZN: bot saw +149.7 bps, tape None bps over the lag → sell (predicted sell) OK
+  15:40:25 ramp   MSFT→TSLA: bot saw +193.5 bps, tape None bps over the lag → sell (predicted sell) OK
+  15:45:28 marker NFLX→AMZN: bot saw -18.5 bps, tape -46.2 bps over the lag → buy (predicted buy) OK
+  15:45:43 ramp   NFLX→AMZN: bot saw -40.1 bps, tape -80.2 bps over the lag → buy (predicted buy) OK
+  15:46:00 ramp   MSFT→TSLA: bot saw -62.0 bps, tape -62.0 bps over the lag → buy (predicted buy) OK
+
+LUNA:
+  IPO LUNA: bidding 348 at 52.00
+  LUNA priced at $52.00 — 5,302 shares subscribed for 3,000 offered; lists t550  (fill ratio 0.566)
+  allocation (from the log) 207; price path after listing {'first_mark': 52.0, 'high': 63.28401376613799, 'low': 52.0, 'last_mark': 61.940288883847884, 'first_5min_high': 63.28401376613799, 'first_5min_low': 52.0}
+  our LUNA fills on the tape: [{'t': '15:54:19', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 10, 'px': 63.01}, {'t': '15:54:20', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 20, 'px': 62.75}, {'t': '15:54:22', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 20, 'px': 62.64}, {'t': '15:54:25', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 30, 'px': 62.39}, {'t': '15:54:29', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 10, 'px': 62.95}, {'t': '15:54:31', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 20, 'px': 62.69}, {'t': '15:58:02', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 10, 'px': 62.72}, {'t': '15:58:05', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 20, 'px': 62.46}, {'t': '15:58:07', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 10, 'px': 62.62}, {'t': '15:58:07', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 20, 'px': 62.36}, {'t': '15:58:07', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 29, 'px': 62.11}, {'t': '15:58:09', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 10, 'px': 62.58}, {'t': '15:58:09', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 20, 'px': 62.32}, {'t': '15:58:09', 'seat': 'stt_11_trader_1', 'side': 'sell', 'symbol': 'LUNA', 'qty': 1, 'px': 62.11}, {'t': '16:06:58', 'seat': 'stt_11_trader_1', 'side': 'buy', 'symbol': 'LUNA', 'qty': 10, 'px': 62.29}, {'t': '16:06:58', 'seat': 'stt_11_trader_1', 'side': 'buy', 'symbol': 'LUNA', 'qty': 13, 'px': 62.37}]
+  15:43:35 IPO LUNA: bidding 348 at 52.00
+  15:43:35 IPO indication confirmed: indication recorded: 348 LUNA up to $52.00
+  15:54:18 KILL SWITCH flatten: sell 207 LUNA @ 51.69
+  15:54:18 KILL SWITCH flatten LUNA: ended the listing
+  15:54:18 Gate: closing order sell LUNA 207 passed the risk layer
+  15:54:18 Order: IOC sell 199 LUNA @ 51.69 on primary (reduce sell LUNA: primary 51.79 + 400 bps = 49.7184)
+  15:54:18 REJECT [PRICE_BAND]: LUNA sell at 51.69 is outside the LULD band [58.20, 68.32] around the mark 63.26 — rejected
+  15:54:18 Exchange error [PRICE_BAND]: LUNA sell at 51.69 is outside the LULD band [58.20, 68.32] around the mark 63.26 — rejected
+  15:54:19 KILL SWITCH flatten: sell 207 LUNA @ 62.88
+  15:54:19 Gate: closing order sell LUNA 207 passed the risk layer
+  15:54:19 Order: IOC sell 199 LUNA @ 62.88 on primary (reduce sell LUNA: primary 63.01 + 400 bps = 60.4896)
+  15:54:20 order_ack -> id: 336e5390-b4df-4cda-81e7-841045605b5c sell 199 LUNA @ 62.88
+
+RISK LAYER IN THE BLOCK:
+  15:40:24 Session baseline equity 226907.03 (soft stop at 223907.03, hard at 221907.03)
+  15:45:43 SESSION SOFT STOP: P&L -3003.63 ≤ −3% of capital 100000 — reduce-only
+  15:46:10 SESSION HARD STOP: P&L -5093.74 ≤ −5% of capital 100000 — kill + flatten
+  15:46:10 KILL SWITCH ON [session_loss] seat=stt_11_trader_1 flatten=True until reset
+
+SCENARIO EVENTS (our fills in the next 30 s; first log lines)
+  15:40:22 IPO_ANNOUNCE     LUNA   fills=0   IPO: Luna Robotics (LUNA) — 3,000 shares at $45.00–52.00; book opens t
+  15:41:14 SSR_ON           ORCA   fills=0   ORCA is now under the short-sale rule — shorts must add liquidity abov
+      trader: 15:41:17 POSITION STOP ORCA: +60 @ entry 29.86, mark 27.36, loss $150.29 — flattening, no new exposure for 60 ticks
+      trader: 15:41:17 POSITION STOP: sell 60 ORCA @ 24.95
+  15:41:19 TRADING_HALT     ORCA   fills=0   Trading halted on ORCA: ORCA velocity halt: 6.5% move in 60s (threshol
+      trader: 15:41:19 order_ack -> id: c04269fb-88b2-4811-b701-555c82c03444 sell 60 ORCA @ 25.30
+      trader: 15:41:19 HALT ORCA until tick 3032894
+  15:43:34 IPO_OPEN         LUNA   fills=0   LUNA book is OPEN — subscribe with quantity and max price ($45.00–52.0
+      trader: 15:43:35 IPO LUNA: bidding 348 at 52.00
+      trader: 15:43:35 IPO indication confirmed: indication recorded: 348 LUNA up to $52.00
+  15:45:22 TRADING_RESUMED  MSFT   fills=0   Trading resumed on MSFT
+      trader: 15:45:24 RESUMED MSFT — re-entering only once the book settles
+      trader: 15:45:24 RESUME MSFT: no new exposure for 3 ticks, then only into a two-sided book
+  15:45:24 TRADING_RESUMED  META   fills=0   Trading resumed on META
+      trader: 15:45:24 RESUMED META — re-entering only once the book settles
+      trader: 15:45:24 RESUME META: no new exposure for 3 ticks, then only into a two-sided book
+  15:46:19 TRADING_RESUMED  ORCA   fills=0   Trading resumed on ORCA
+      trader: 15:46:19 RESUMED ORCA — re-entering only once the book settles
+      trader: 15:46:19 RESUME ORCA: no new exposure for 3 ticks, then only into a two-sided book
+  15:47:08 SSR_ON           NVDA   fills=0   NVDA is now under the short-sale rule — shorts must add liquidity abov
+      trader: 15:47:08 KILL SWITCH flatten: sell 57 NVDA @ 130.96
+      trader: 15:47:08 Gate: closing order sell NVDA 57 passed the risk layer
+  15:47:21 CALENDAR_EVENT   GOOGL  fills=0   Earnings: GOOGL moving +3.5%
+      trader: 15:47:22 EVENTGAP print GOOGL +3.51%: pre_mark=146.56 fair=151.71 edge=14 bps
+      broker: 15:47:21 Quoted GOOGL bid=152.5500 ask=153.0100 centre=152.7866 [venue+yahoo]
+  15:47:42 TRADING_HALT     NVDA   fills=1   Trading halted on NVDA: NVDA velocity halt: 7.7% move in 60s (threshol
+      trader: 15:47:42 KILL SWITCH flatten: sell 57 NVDA @ 130.96
+      trader: 15:47:42 Gate: closing order sell NVDA 57 passed the risk layer
+  15:51:33 IPO_PRICED       LUNA   fills=0   LUNA priced at $52.00 — 5,302 shares subscribed for 3,000 offered; lis
+      broker: 15:51:46 Quoted LUNA bid=58.9000 ask=59.4400 centre=59.1797 [venue]
+      broker: 15:52:02 Quoted LUNA bid=58.9100 ask=59.4500 centre=59.2022 [venue]
+  15:52:42 TRADING_RESUMED  NVDA   fills=0   Trading resumed on NVDA
+      trader: 15:52:43 RESUMED NVDA — re-entering only once the book settles
+      trader: 15:52:43 RESUME NVDA: no new exposure for 3 ticks, then only into a two-sided book
+  15:54:17 IPO_LISTED       LUNA   fills=6   LUNA is now trading — offered at $52.00. Where it belongs is yours to 
+      trader: 15:54:18 KILL SWITCH flatten: sell 207 LUNA @ 51.69
+      trader: 15:54:18 KILL SWITCH flatten LUNA: ended the listing
+  15:57:56 CALENDAR_EVENT   NFLX   fills=0   Earnings: NFLX moving +8.5%
+      trader: 15:57:57 EVENTGAP print NFLX +8.46%: pre_mark=532.49 fair=577.55 edge=14 bps
+      trader: 15:58:07 HALT NFLX until tick 3033554
+  15:58:07 TRADING_HALT     NFLX   fills=0   Trading halted on NFLX: NFLX velocity halt: 5.3% move in 60s (threshol
+      trader: 15:58:07 HALT NFLX until tick 3033554
+      broker: 15:58:07 Market halt: Trading halted on NFLX: NFLX velocity halt: 5.3% move in 60s (threshold 5.0%)
+  16:03:07 TRADING_RESUMED  NFLX   fills=0   Trading resumed on NFLX
+      trader: 16:03:08 RESUMED NFLX — re-entering only once the book settles
+      trader: 16:03:08 RESUME NFLX: no new exposure for 3 ticks, then only into a two-sided book
+  16:05:11 CALENDAR_EVENT   market fills=0   Econ Print: market-wide moving -1.7%
+      trader: 16:05:11 KILL SWITCH flatten: sell 34 AAPL @ 130.49
+      trader: 16:05:11 Gate: closing order sell AAPL 34 passed the risk layer
+  16:06:56 TRADING_HALT     AAPL   fills=0   Trading halted on AAPL: AAPL velocity halt: 6.0% move in 60s (threshol
+      trader: 16:06:56 KILL SWITCH flatten: sell 34 AAPL @ 135.91
+      trader: 16:06:56 Gate: closing order sell AAPL 34 passed the risk layer
+  16:11:56 TRADING_RESUMED  AAPL   fills=0   Trading resumed on AAPL
+      trader: 16:11:57 RESUMED AAPL — re-entering only once the book settles
+      trader: 16:11:57 RESUME AAPL: no new exposure for 3 ticks, then only into a two-sided book
+  16:30:00 SESSION_PRECLOSE market fills=0   Closing auction: limit orders only — the market closes on the cross in
+      trader: 16:30:00 KILL SWITCH flatten: sell 46 INTC @ 29.33
+      trader: 16:30:00 Gate: closing order sell INTC 46 passed the risk layer

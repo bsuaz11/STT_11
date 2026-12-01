@@ -1,0 +1,11 @@
+STT_11 decision-log monitor — 19:56:41 — 1 seat file(s)
+
+■ stt_11_trader_1  [LIVE]  tick 1412.0  state=idle
+  equity 159318.06  session P&L 1287.95  cash 112249.31
+  positions {'AAPL': 20, 'MSFT': 20, 'NVDA': 20, 'TSLA': 20, 'AMZN': 20, 'GOOGL': 20, 'META': 20, 'AMD': 20, 'INTC': 20, 'LUNA': 37}
+  risk ok  cooldown -  halted -
+  open {'listing': ['LUNA']}
+  last 60s: signals 69 orders 61 fills 61 quotes 0 gate-blocked 8 rejects 0
+  quota: rate-limited -%  hot path p50≤-µs p99≤-µs
+  latest: 19:56:40.558 t1408.0     stt_11_trader_1  fill    venue=primary side=sell symbol=GOOGL qty=2 px=188.33 role=leadlag
+

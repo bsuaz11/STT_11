@@ -1,0 +1,5 @@
+== state at tick 717.0 (last tick line per seat)
+19:56:38.828 t717.0      stt_11_trader_1  tick    state=idle equity=158173.36 session_pnl=143.26 cash=93286.39 pos={"AAPL":20,"MSFT":20,"NVDA":20,"TSLA":20,"AMZN":45,"GOOGL":20,"META":20,"NFLX":20,"AMD":20,"INTC":20,"LUNA":37} risk={"kill":[],"flatten":false,"soft_stop":false,"hard_stop":false,"risk_off":false,"cooldown":["NFLX"]} open={"signal":["NFLX"],"flash":[],"leadlag":["AMZN"],"ml":[],"listing":["LUNA"],"probe":null} inflight=1 msgs=28 rate_limited=0
+== decisions within ±2 ticks
+19:56:38.827 t717.0      stt_11_trader_1  risk    flatten=False soft_stop=False hard_stop=False risk_off=False cooldown=["NFLX"] session_pnl=143.26
+19:56:38.830 t718.0      stt_11_trader_1  event   event=TRADING_HALT message=Trading halted on NFLX: NFLX velocity halt: 5.4% move in 60s (threshold 5.0%) data={"symbol":"NFLX","reason":"NFLX velocity halt: 5.4% move in 60s (threshold 5.0%)","duration":300,"resume_at":1796090498.830709,"halt_num":1}

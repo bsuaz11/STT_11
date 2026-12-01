@@ -50,6 +50,7 @@ from team.common import (
     single_instance,
 )
 from team.config import CAPITAL
+from team.decision_log import DecisionLog
 from team.risk import BROKER_LIMITS, RiskManager
 
 if TYPE_CHECKING:
@@ -220,6 +221,16 @@ MAINTENANCE_FRACTION = 0.4          # replaced at SESSION_OPEN from the scenario
 RISK_OFF_MARGIN = 0.20
 
 
+def _venue_name(url: str | None) -> str:
+    """A short venue label for the log: the host's first label
+    (feed = the primary, feed-8767 = a student venue on port 8767)."""
+    if not url:
+        return "primary"
+    host = url.split("://", 1)[-1].split("/", 1)[0]
+    first = host.split(".", 1)[0]
+    return "primary" if first == "feed" else first if not first.startswith(("localhost", "127")) else host
+
+
 class _RejectTap:
     """Wraps the websocket so the bot sees rejects (ErrorMsg), which the
     stock bot only logs."""
@@ -337,6 +348,54 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
         self._last_risk_log = 0.0
         self._taker: float | None = None        # this venue's fees (FEE_SCHEDULE)
         self._rebate: float | None = None
+        # Structured decision log: one file per seat, shared by every venue's bot
+        # (MyBroker._run_venues opens it before it builds the bots).
+        self.dlog: DecisionLog = (getattr(owner, "dlog", None)
+                                  or DecisionLog(None, _broker_config.TEAM_ID))
+        self.venue = _venue_name(self.exchange_url)
+        self._dlog_tick = -1
+        self._dlog_risk: tuple | None = None
+
+    def _log(self, kind: str, **fields: Any) -> None:
+        """One decision-log line, tagged with this bot's venue."""
+        self.dlog.write(kind, venue=self.venue, **fields)
+
+    def _log_state(self, budget: int) -> None:
+        """Once an exchange tick: inventory, P&L, risk, and why each symbol
+        that isn't quoted isn't."""
+        tick = int(self._clock.now())
+        if tick == self._dlog_tick or not self.dlog.enabled:
+            return
+        self._dlog_tick = tick
+        now, r = self._clock.now(), self.risk
+        risk = {"kill": r.kill.reasons() if r.kill.active(now) else [], "flatten": r.kill.flatten(now),
+                "soft_stop": r.session.soft, "hard_stop": r.session.hard, "risk_off": self._risk_off,
+                "cooldown": sorted(s for s, t in r.book.cooldown.items() if t > now)}
+        key = tuple((k, tuple(v) if isinstance(v, list) else v) for k, v in risk.items())
+        if key != self._dlog_risk:
+            if self._dlog_risk is not None:
+                self._log("risk", **risk, session_pnl=round(r.session.pnl, 2))
+            self._dlog_risk = key
+        mono = time.monotonic()
+        idle = {}
+        for sym in self._quote_symbols:
+            why = ("punitive maker fee" if self._punitive() else "skipped" if sym in self._skip
+                   else "halted" if self._halts.is_halted(sym)
+                   else "paused (print/shock/stop)" if mono < self._paused.get(sym, 0)
+                   else "event window" if self._event_phase(sym)[0] == "out"
+                   else "flash freeze" if self._is_frozen(sym) else None)
+            if why:
+                idle[sym] = why
+        eq = self._equity()
+        self._log("tick", equity=None if eq is None else round(eq, 2),
+                  session_pnl=round(r.session.pnl, 2),
+                  cash=None if self._cash_est is None else round(self._cash_est, 2),
+                  pos={s: q for s, q in self.state.positions.items() if q}, risk=risk,
+                  quoting=sorted(self.state.last_quote_prices), not_quoting=idle,
+                  reducing=sorted(self._owner._reducing), budget=self._budget, room=budget,
+                  msgs=self.msgs, cancels=self.cancels, rate_limited=self.rate_limited,
+                  blocked=self.blocked, fees_bps={"taker": None if self._taker is None else self._taker * 1e4,
+                                                  "rebate": None if self._rebate is None else self._rebate * 1e4})
 
     # ── Fees ────────────────────────────────────────────────────────────
     def _punitive(self) -> bool:
@@ -436,6 +495,8 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
         slip = FLATTEN_SLIP_BPS / 1e4
         px = round(centre * (1 - slip if side == "sell" else 1 + slip), 2)
         logger.warning("%s: %s %d %s @ %.2f", why, side, abs(pos), sym, px)
+        self._log("order", status="sent", type="ioc", symbol=sym, side=side,
+                  qty=min(abs(pos), 500), px=px, why=why)
         self._closing_msg = PlaceOrder(team_id=_broker_config.TEAM_ID, symbol=sym, side=side,
                                        order_type="ioc", price=px, quantity=min(abs(pos), 500))
         await self._send(self._closing_msg)
@@ -610,6 +671,8 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
             return
         self.risk.on_fill(msg.symbol, side, msg.quantity, msg.price)
         cpty = msg.seller_id if side == "buy" else msg.buyer_id
+        self._log("fill", side=side, symbol=msg.symbol, qty=msg.quantity, px=msg.price,
+                  maker=msg.maker_id == me, cpty=cpty, inv=self.state.positions.get(msg.symbol, 0))
         if msg.maker_id == me and not cpty.startswith(OWN_TEAM_PREFIX):
             self._markouts_due.append((time.monotonic(), cpty, msg.symbol, side, msg.price))
             if self._owner.toxic(cpty) and time.monotonic() >= self._owner._toxic_until.get(msg.symbol, 0):
@@ -648,8 +711,10 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
         await super().connect_to_exchange()
         self._ws = _RejectTap(self._ws, self)
         self.risk.on_connect(self._clock.now())
+        self._log("conn", status="connected", url=self.exchange_url)
 
     def _on_reject(self, code: str | None, message: str | None) -> None:
+        self._log("reject", code=code, message=message)
         self.risk.on_reject(code, self._clock.now())
         if code == "RATE_LIMITED":
             self.rate_limited += 1
@@ -732,6 +797,9 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
         await super()._on_session_event(msg)
         data = msg.data or {}
         self._clock.note(data.get("tick"))
+        if self.dlog.enabled:
+            self._log("event", event=msg.event, message=msg.message,
+                      data={k: v for k, v in data.items() if k not in ("scenario", "config", "events")})
         for sym in self._halts.on_event(msg.event, data):
             self._resume(sym)
         if msg.event == "SESSION_OPEN":
@@ -847,6 +915,13 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
                     self.msgs, self.cancels, self.not_found, self.rate_limited,
                     100 * self.rate_limited / max(1, self.msgs), self._budget,
                     billed * CANCEL_FEE, billed, CANCEL_FEE, self.flashes, self.hot.report())
+        hot = self.hot
+        self._log("stats", msgs=self.msgs, cancels=self.cancels, not_found=self.not_found,
+                  rate_limited=self.rate_limited,
+                  rate_limited_pct=round(100 * self.rate_limited / max(1, self.msgs), 2),
+                  budget=self._budget, cancel_fees=round(billed * CANCEL_FEE, 2), flashes=self.flashes,
+                  hot={"n": hot.n, "p50_us": hot.pct(0.5), "p99_us": hot.pct(0.99),
+                       "max_us": round(hot.max_us, 1)})
         self.hot.reset()
 
     # ── Requoting under the budget ──────────────────────────────────────
@@ -910,6 +985,7 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
                         budget -= cost
                         await self.cancel_quotes(sym)
             self._maybe_log_stats()
+            self._log_state(budget)
             due = []
             for sym in list(self._quote_symbols):
                 if self._blocked_symbol(sym) or self._is_frozen(sym):
@@ -919,7 +995,7 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
                     due.append((self._urgency(sym, centre), sym))
             due.sort(reverse=True)
 
-            for _, sym in due:
+            for urgency, sym in due:
                 cost = self._requote_cost(sym)
                 if cost > budget:
                     continue                    # next pass
@@ -928,6 +1004,19 @@ class BudgetedBrokerBot(_AdaptedBrokerBot):
                     await self.quote_symbol(sym)
                 except Exception:
                     logger.exception("requote_loop error for %s", sym)
+                    continue
+                if self.dlog.enabled:
+                    q = self.state.last_quote_prices.get(sym)
+                    half = self._owner._half_spread.get(sym)
+                    inv = self.state.positions.get(sym, 0)
+                    self._log("quote", symbol=sym, centre=None if q is None else round(q, 4),
+                              half=None if half is None else round(half, 4), inv=inv,
+                              skew=self._owner.skew(sym, inv),
+                              why=("no quote up" if urgency == float("inf")
+                                   else f"moved {urgency * 1e4:.1f} bps"),
+                              toxic=time.monotonic() < self._owner._toxic_until.get(sym, 0.0),
+                              listing=time.monotonic() < self._owner._listing_until.get(sym, 0.0),
+                              msgs=cost)
 
 
 class MyBroker(Broker):
@@ -941,6 +1030,7 @@ class MyBroker(Broker):
         self._toxic_until: dict[str, float] = {}     # symbol -> toxic-widening end
         self._markouts: dict[str, deque] = {}        # counterparty -> recent markouts (bps)
         self._reducing: set[str] = set()             # symbols with a print coming
+        self.dlog = DecisionLog(None, _broker_config.TEAM_ID)   # _run_venues opens the file
 
     def spread(self, symbol: str, price: float | None, history: list[float]) -> float | None:
         """Dollar width: the floor, or volatility, widened for listings and toxic flow."""
@@ -997,6 +1087,7 @@ class MyBroker(Broker):
 
     async def _run_venues(self) -> None:
         # Same as Broker._run_venues, but with the budgeted bot.
+        self.dlog = DecisionLog.from_env(_broker_config.TEAM_ID)
         urls = [u.strip() for u in _broker_config.EXCHANGE_URLS if u.strip()]
         if os.environ.get("BROKER_VENUES", "").lower() == "auto" and len(urls) == 1:
             # Week 8: quote every venue. Each one's fees decide what we do

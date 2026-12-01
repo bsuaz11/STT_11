@@ -1,0 +1,90 @@
+Session 7 (Fri Nov 13) — block 15:40:28–16:30:00
+tape: session_week07_20261113_214028_market.jsonl.gz (19332 messages via scripts/replay_session.load)
+logs: Phase2/logs/20261113_123605
+
+Connected (from the seats' logs): trader 100.0%, broker 99.9% (gaps ['16:01:35–16:01:38 (3s)'])
+Our fills on the recorded venue: stt_11_broker_1 269, stt_11_trader_1 51
+
+FLASHES: 9/9 acted on within 5 s (median in-process reaction 0.0 ms), 1 filled
+  15:41:53 META  +2.24%  order≤5s=yes  FLASH META +2.24%: fair=595.37, fading with sell 41 @ 620.08 (edge 415  → FLASH META done (no fill at the edge): traded $0, pnl +0.00 
+  15:48:26 NFLX  +2.05%  order≤5s=yes  FLASH NFLX +2.05%: fair=759.37, fading with sell 32 @ 790.89 (edge 415  → FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 
+  15:57:23 GOOGL +2.01%  order≤5s=yes  FLASH GOOGL +2.01%: fair=174.70, fading with sell 143 @ 181.96 (edge 4  → FLASH GOOGL done (no fill at the edge): traded $0, pnl +0.00
+  16:05:48 NFLX  +1.68%  order≤5s=yes  FLASH NFLX +1.68%: fair=679.38, fading with sell 36 @ 707.58 (edge 415  → FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 
+  16:10:58 AMZN  +1.80%  order≤5s=yes  FLASH AMZN +1.80%: fair=199.45, fading with sell 125 @ 207.73 (edge 41  → FLASH AMZN done (no fill at the edge): traded $0, pnl +0.00 
+  16:15:24 NFLX  -2.50%  order≤5s=yes  FLASH NFLX -2.50%: fair=650.01, fading with buy 38 @ 623.03 (edge 415   → FLASH NFLX done (no fill at the edge): traded $0, pnl +0.00 
+  16:21:46 ORCA  -1.65%  order≤5s=yes  FLASH ORCA -1.65%: fair=27.26, fading with buy 300 @ 26.12 (edge 415 b  → FLASH ORCA done (no fill at the edge): traded $0, pnl +0.00 
+  16:25:12 GOOGL -1.80%  order≤5s=yes  FLASH GOOGL -1.80%: fair=171.27, fading with buy 145 @ 164.16 (edge 41  → FLASH GOOGL done (no fill at the edge): traded $0, pnl +0.00
+  16:28:27 AMD   -2.10%  order≤5s=yes  FLASH AMD -2.10%: fair=134.64, fading with buy 185 @ 129.05 (edge 415   → FLASH AMD done (no fill at the edge): traded $0, pnl +0.00 a
+
+QUOTA: trader STATS quota: 38 orders sent, 0 RATE_LIMITED (0.0%) | hot path: 211 msgs (5/s), per-message handling p50≤100µs p99≤50000µ
+       broker STATS quota: 3951 msgs sent (1923 cancels, 33 not found), 0 RATE_LIMITED (0.0%), budget 5/s | cancel fees ≈ $94.50 (1890 × $0.05) | flashes 9 | hot path: 96 msgs (5/s), per-message handling p50≤200µs p99≤50000µs max=2862
+
+PURCHASE WINDOW 2:
+  15:44:32 STT_11 bought Securities lending desk for $175,000 — +2,000 shares/symbol of private short locate
+  15:44:33 STT_11 bought Message quota increase for $150,000 — order/cancel rate limit doubled
+  rejects in the block: none
+
+SCENARIO EVENTS (our fills in the next 30 s; first log lines)
+  15:41:53 FLASH            META   fills=0   Flash: META +2.24%, reverting over 2 ticks
+      trader: 15:41:55 FLASH META +2.24%: fair=595.37, fading with sell 41 @ 620.08 (edge 415 bps)
+      trader: 15:41:55 FLASH META reaction: order sent 0 ms after the event reached us
+  15:44:32 UPGRADE_PURCHASED market fills=0   STT_11 bought Securities lending desk for $175,000 — +2,000 shares/sym
+      broker: 15:44:32 Leaderboard tick=2498652 | realized=30091.02 fills=928 net_worth=445155.48
+      broker: 15:44:33 Quoted AMD bid=141.5100 ask=141.9400 centre=141.9350 [venue+yahoo]
+  15:44:33 UPGRADE_PURCHASED market fills=0   STT_11 bought Message quota increase for $150,000 — order/cancel rate 
+      broker: 15:44:33 Quoted AMD bid=141.5100 ask=141.9400 centre=141.9350 [venue+yahoo]
+      broker: 15:44:33 Leaderboard tick=2498653 | realized=30091.02 fills=928 net_worth=414393.57
+  15:48:26 FLASH            NFLX   fills=4   Flash: NFLX +2.05%, reverting over 2 ticks
+      trader: 15:48:27 FLASH NFLX +2.05%: fair=759.37, fading with sell 32 @ 790.89 (edge 415 bps)
+      trader: 15:48:27 FLASH NFLX reaction: order sent 0 ms after the event reached us
+  15:52:18 CALENDAR_EVENT   TSLA   fills=8   Earnings: TSLA moving -9.1%
+      trader: 15:52:18 EVENTGAP print TSLA -9.12%: pre_mark=306.45 fair=278.49 edge=400 bps
+      trader: 15:52:18 EVENTGAP entry: sell 32 TSLA @ 289.64 (fair=278.49 t+0)
+  15:52:28 TRADING_HALT     TSLA   fills=0   Trading halted on TSLA: TSLA velocity halt: 5.5% move in 60s (threshol
+      trader: 15:52:29 HALT TSLA until tick 2499207
+      broker: 15:52:29 Market halt: Trading halted on TSLA: TSLA velocity halt: 5.5% move in 60s (threshold 5.0%)
+  15:52:38 SSR_ON           TSLA   fills=0   TSLA is now under the short-sale rule — shorts must add liquidity abov
+  15:57:23 FLASH            GOOGL  fills=4   Flash: GOOGL +2.01%, reverting over 2 ticks
+      trader: 15:57:24 FLASH GOOGL +2.01%: fair=174.70, fading with sell 143 @ 181.96 (edge 415 bps)
+      trader: 15:57:24 FLASH GOOGL reaction: order sent 0 ms after the event reached us
+  15:57:28 TRADING_RESUMED  TSLA   fills=4   Trading resumed on TSLA
+      trader: 15:57:29 RESUMED TSLA — trading it again
+      trader: 15:57:29 EVENTGAP time_stop: buy 23 TSLA @ 285.10 (fair=278.49 t+165)
+  16:00:14 CALENDAR_EVENT   market fills=0   Econ Print: market-wide moving -2.2%
+      trader: 16:00:14 EVENTGAP print AAPL -2.20%: pre_mark=234.89 fair=229.73 edge=400 bps
+      trader: 16:00:14 EVENTGAP print MSFT -2.20%: pre_mark=432.12 fair=422.63 edge=400 bps
+  16:00:25 SSR_ON           NFLX   fills=0   NFLX is now under the short-sale rule — shorts must add liquidity abov
+      broker: 16:00:48 Quoted NFLX bid=704.2300 ask=706.3700 centre=706.1444 [venue+yahoo]
+      broker: 16:00:52 Quoted NFLX bid=700.1300 ask=702.2600 centre=702.0298 [venue+yahoo]
+  16:05:48 FLASH            NFLX   fills=1   Flash: NFLX +1.68%, reverting over 2 ticks
+      trader: 16:05:48 FLASH NFLX +1.68%: fair=679.38, fading with sell 36 @ 707.58 (edge 415 bps)
+      trader: 16:05:48 FLASH NFLX reaction: order sent 0 ms after the event reached us
+  16:08:50 CALENDAR_EVENT   AAPL   fills=4   Earnings: AAPL moving -5.3%
+      trader: 16:08:50 EVENTGAP print AAPL -5.28%: pre_mark=230.46 fair=218.30 edge=400 bps
+      trader: 16:08:50 EVENTGAP entry: sell 40 AAPL @ 227.03 (fair=218.30 t+0)
+  16:09:17 TRADING_HALT     AAPL   fills=0   Trading halted on AAPL: AAPL velocity halt: 5.1% move in 60s (threshol
+      trader: 16:09:17 HALT AAPL until tick 2499712
+      broker: 16:09:17 Market halt: Trading halted on AAPL: AAPL velocity halt: 5.1% move in 60s (threshold 5.0%)
+  16:10:58 FLASH            AMZN   fills=1   Flash: AMZN +1.80%, reverting over 2 ticks
+      trader: 16:11:00 FLASH AMZN +1.80%: fair=199.45, fading with sell 125 @ 207.73 (edge 415 bps)
+      trader: 16:11:00 FLASH AMZN reaction: order sent 0 ms after the event reached us
+  16:14:17 TRADING_RESUMED  AAPL   fills=21  Trading resumed on AAPL
+      trader: 16:14:18 RESUMED AAPL — trading it again
+      trader: 16:14:18 EVENTGAP time_stop: buy 40 AAPL @ 224.97 (fair=218.30 t+187)
+  16:15:24 FLASH            NFLX   fills=4   Flash: NFLX -2.50%, reverting over 2 ticks
+      trader: 16:15:24 FLASH NFLX -2.50%: fair=650.01, fading with buy 38 @ 623.03 (edge 415 bps)
+      trader: 16:15:24 FLASH NFLX reaction: order sent 0 ms after the event reached us
+  16:17:52 DIVIDEND         META   fills=0   META pays $0.50/share — longs credited, shorts debited, price marked d
+      broker: 16:17:57 Quoted META bid=571.8200 ask=573.5500 centre=573.5423 [venue+yahoo]
+  16:21:46 FLASH            ORCA   fills=7   Flash: ORCA -1.65%, reverting over 2 ticks
+      trader: 16:21:46 FLASH ORCA -1.65%: fair=27.26, fading with buy 300 @ 26.12 (edge 415 bps)
+      trader: 16:21:46 FLASH ORCA reaction: order sent 0 ms after the event reached us
+  16:25:12 FLASH            GOOGL  fills=0   Flash: GOOGL -1.80%, reverting over 2 ticks
+      trader: 16:25:12 FLASH GOOGL -1.80%: fair=171.27, fading with buy 145 @ 164.16 (edge 415 bps)
+      trader: 16:25:12 Gate: buy GOOGL 145 @ 164.16 -> 141 @ 164.16
+  16:28:27 FLASH            AMD    fills=3   Flash: AMD -2.10%, reverting over 2 ticks
+      trader: 16:28:27 FLASH AMD -2.10%: fair=134.64, fading with buy 185 @ 129.05 (edge 415 bps)
+      trader: 16:28:27 Gate: buy AMD 185 @ 129.05 -> 180 @ 129.05
+  16:30:00 SESSION_PRECLOSE market fills=0   Closing auction: limit orders only — the market closes on the cross in
+      trader: 16:30:21 WEEK → 0: quota and flash counters reset
+      trader: 16:30:29 Session closed — holding positions (no flatten)
