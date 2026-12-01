@@ -34,7 +34,7 @@ The rolling statistics were already incremental (O(1) running sums, EMAs, ring b
 Sample session log (a simulated week-8 session with the same roles): `results/sim_week08_decisions.jsonl`, with `sim_week08_summary.txt`, `sim_week08_at_t717.txt` (an NFLX stop) and `monitor_frame.txt`. On the real Nov 20 market tape: `results/session8_replay_decisions.jsonl`.
 
 ## 3. CI
-`.github/workflows/checks.yml` runs `pytest tests/ -q` and the import check, now including `team.trader` and `team.broker`. Locally the suite passes on Python 3.11.16 with `requirements.txt`, as in CI: 380 passed, 1 skipped (no API key). `tests/test_phase4_ops.py` covers this phase. CI run: *link or screenshot to add after the push*.
+`.github/workflows/checks.yml` runs `pytest tests/ -q` and the import check, now including `team.trader` and `team.broker`. Locally the suite passes on Python 3.11.16 with `requirements.txt`, as in CI: 380 passed, 1 skipped (no API key). `tests/test_phase4_ops.py` covers this phase. CI run, green on `1489c39`: https://github.com/bsuaz11/STT_11/actions/runs/46558829263. The first push failed: a new test assumed the `.env` venue name, which CI doesn't have.
 
 ## 4. Upgrades: did they pay?
 - **Multi-venue (built).** Session 8: every opening IOC went to the 7–15 bps student venues, never to the 400-bps primary. Closes went where the position was held, which meant the primary for the kill-switch flatten. The broker stood aside on the primary (makers paid 100 bps there) and quoted four student venues.
