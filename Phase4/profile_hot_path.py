@@ -140,13 +140,16 @@ def replay(raw: list[tuple[int, str]], kill_dir: pathlib.Path,
            keep_log: pathlib.Path | None = None, log: bool = True) -> dict[str, Any]:
     """One pass over the tape. Returns per-stage timings (ns lists) and counts.
     keep_log: copy the decision log there (the sample log in results/)."""
+    log_dir = kill_dir.parent / f"{kill_dir.name}_log"
+    log_dir.mkdir(exist_ok=True)
     wall = Clock()
     clock = TickClock(now=wall)
     roles = set(SEAT_ROLES[SEAT])
     bot = MyTrader(clock=clock, roles=roles, team_id=SEAT, kill_dir=kill_dir)
     try:                                       # the decision log, where the code has one
         from team.decision_log import DecisionLog
-        bot.dlog = DecisionLog(kill_dir / "decisions.jsonl" if log else None, SEAT, clock.now)
+        # Live, the decision log is in the run's log folder, not the kill folder.
+        bot.dlog = DecisionLog(log_dir / "decisions.jsonl" if log else None, SEAT, clock.now)
     except ImportError:
         pass
     bot.portfolio = portfolio = FakePortfolio()
@@ -210,8 +213,8 @@ def replay(raw: list[tuple[int, str]], kill_dir: pathlib.Path,
     if hasattr(bot, "dlog"):
         bot.dlog.close()
         if keep_log is not None and log:
-            (kill_dir / "decisions.jsonl").replace(keep_log)
-        (kill_dir / "decisions.jsonl").unlink(missing_ok=True)
+            (log_dir / "decisions.jsonl").replace(keep_log)
+        (log_dir / "decisions.jsonl").unlink(missing_ok=True)
     return {"parse": t_parse, "book": t_book, "decide": t_decide, "tick": t_tick,
             "orders": orders, "gated": gated, "log_lines": log_lines}
 
@@ -298,7 +301,8 @@ def main() -> None:
     tape = pathlib.Path(args.tape)
     raw = list(iter_raw(tape))
     with tempfile.TemporaryDirectory() as tmp:
-        kill_dir = pathlib.Path(tmp)
+        kill_dir = pathlib.Path(tmp) / "kill"      # the decision log goes beside it, in tmp
+        kill_dir.mkdir()
         log = not args.no_log
         keep = pathlib.Path(args.keep_log) if args.keep_log else None
         replay(raw, kill_dir, keep_log=keep, log=log)           # warm-up

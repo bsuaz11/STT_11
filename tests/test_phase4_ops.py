@@ -150,11 +150,11 @@ def test_risk_state_changes_get_their_own_line(tmp_path):
     t = seat(tmp_path)
     market = FakeMarket(MSFT=(399.9, 400.1))
     t.on_tick(market, t.portfolio)
-    t.risk.kill.trip("manual", t.clock.now())
+    t.risk.kill.trip("reject_storm", t.clock.now(), until=t.clock.now() + 50)
     t.clock.note(101)
     t.on_tick(market, t.portfolio)
     (risk,) = [r for r in lines(t) if r["kind"] == "risk"]
-    assert risk["kill"] == ["manual"]
+    assert risk["kill"] == ["reject_storm"]
 
 
 def test_the_broker_logs_its_quotes_fills_and_state(tmp_path, monkeypatch):
@@ -196,6 +196,10 @@ def test_kill_file_poll_sees_a_new_file_a_changed_one_and_a_removed_one(tmp_path
 
 
 def test_kill_file_poll_does_not_open_files_while_the_folder_is_unchanged(tmp_path, monkeypatch):
+    import os
+    import time
+    old = time.time_ns() - 60_000_000_000                   # a folder last changed a minute ago
+    os.utime(tmp_path, ns=(old, old))
     ks = KillSwitch("stt_11_trader_1", tmp_path)
     ks.poll_file(0.0)
     opened = []
@@ -204,6 +208,19 @@ def test_kill_file_poll_does_not_open_files_while_the_folder_is_unchanged(tmp_pa
     for i in range(1, 6):
         ks.poll_file(float(i))
     assert opened == []
+
+
+def test_kill_file_poll_sees_a_file_that_left_the_folder_mtime_unchanged(tmp_path):
+    """Linux stamps mtimes with a coarse clock: a file created in the same few
+    ms as the last poll can leave the folder's mtime exactly as cached."""
+    import os
+    ks = KillSwitch("stt_11_trader_1", tmp_path)
+    ks.poll_file(0.0)
+    cached = os.stat(tmp_path).st_mtime_ns
+    (tmp_path / "KILL").write_text("stop\n")
+    os.utime(tmp_path, ns=(cached, cached))                 # what a coarse clock would leave
+    ks.poll_file(1.0)
+    assert ks.active(1.0)
 
 
 def test_marks_prefer_the_venue_mark_and_fall_back_for_held_symbols(tmp_path):

@@ -7,12 +7,12 @@ We profiled the trader's decision path by replaying recorded tapes through the r
 
 | `decide` = `on_tick` + `gate` (µs: mean / p50 / p99 / max) | Before | After, log off | After, log on |
 |---|---|---|---|
-| Session 8 tape (Nov 20, 3,828 calls) | 40.6 / 31.0 / 223 / 448 | **18.3 / 17.7 / 62 / 100** | 26.8 / 31.6 / 83 / 105 |
-| Session 6 tape (Nov 6, 4,302 calls) | 26.2 / 29.5 / 72 / 553 | **16.4 / 16.6 / 46 / 76** | 25.1 / 30.7 / 68 / 100 |
+| Session 8 tape (Nov 20, 3,828 calls) | 40.6 / 31.0 / 223 / 448 | **18.4 / 17.9 / 62 / 80** | 28.1 / 32.2 / 85 / 166 |
+| Session 6 tape (Nov 6, 4,302 calls) | 26.2 / 29.5 / 72 / 553 | **16.5 / 16.8 / 49 / 108** | 25.4 / 31.2 / 72 / 144 |
 
 The full table, including parse, book and per-tick stages, is in `results/profile_table.md`. Three changes, each found with cProfile:
 1. **ML inference.** sklearn's `predict_proba` cost 144 µs per call on 10 rows. A numpy forward pass (scaler, then `X·Wᵀ+b`, then softmax) takes 6 µs. It is enabled only if it reproduces the pipeline on the artifact's 500 recorded sample rows (|Δp| ≤ 1e-12, same argmax); otherwise the bot keeps calling sklearn. The measured difference was 0.0. This is most of the p99 gain.
-2. **Kill-file poll.** Two `open()` calls that raised `FileNotFoundError` every tick, about 40 µs, about 30% of `decide`. It is now one `stat()` of the kill folder: creating or deleting a file changes the folder's mtime.
+2. **Kill-file poll.** Two `open()` calls that raised `FileNotFoundError` every tick, about 40 µs, about 30% of `decide`. It is now one `stat()` of the kill folder: creating or deleting a file changes the folder's mtime. The files are still read while that mtime is under 2 s old, because Linux stamps mtimes with a coarse clock (CI caught this).
 3. **`_marks()`**, called twice per decision, no longer builds a set on every call.
 
 The rolling statistics were already incremental (O(1) running sums, EMAs, ring buffers), so we left them alone. One change was measured but not applied: a scalar RSI in `team/ml_features.py`. It is bit-identical on 100k inputs and cuts book handling 8.5 → 4.9 µs, but that file's hash is pinned in the HW8 model artifact, so changing it would mean retraining the submitted model. The decision log costs about 10 µs per decision on average, about 20 µs per one-second tick. We keep it on. "Passed gate" fell from 97 to 92 on the session 8 tape because of the LUNA fix below.
@@ -34,7 +34,7 @@ The rolling statistics were already incremental (O(1) running sums, EMAs, ring b
 Sample session log (a simulated week-8 session with the same roles): `results/sim_week08_decisions.jsonl`, with `sim_week08_summary.txt`, `sim_week08_at_t717.txt` (an NFLX stop) and `monitor_frame.txt`. On the real Nov 20 market tape: `results/session8_replay_decisions.jsonl`.
 
 ## 3. CI
-`.github/workflows/checks.yml` runs `pytest tests/ -q` and the import check, now including `team.trader` and `team.broker`. Locally the suite passes on Python 3.11.16 with `requirements.txt`, as in CI: 379 passed, 1 skipped (no API key). `tests/test_phase4_ops.py` covers this phase. CI run: *link or screenshot to add after the push*.
+`.github/workflows/checks.yml` runs `pytest tests/ -q` and the import check, now including `team.trader` and `team.broker`. Locally the suite passes on Python 3.11.16 with `requirements.txt`, as in CI: 380 passed, 1 skipped (no API key). `tests/test_phase4_ops.py` covers this phase. CI run: *link or screenshot to add after the push*.
 
 ## 4. Upgrades: did they pay?
 - **Multi-venue (built).** Session 8: every opening IOC went to the 7–15 bps student venues, never to the 400-bps primary. Closes went where the position was held, which meant the primary for the kill-switch flatten. The broker stood aside on the primary (makers paid 100 bps there) and quoted four student venues.
