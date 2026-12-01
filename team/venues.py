@@ -301,7 +301,8 @@ class VenueLink:
     date, forwards OUR fills to `on_fill(side, symbol, qty, price, venue)` and
     venue rejects to `on_reject(code, message, venue)`, and sends orders.
     Reconnects on its own; while it is down the router simply skips it.
-    Session news (calendar, IPOs, shocks) comes from the primary only.
+    Session news (calendar, IPOs, shocks) comes from the primary only, except
+    the finale's NEWS headlines and desk prints, which differ per venue.
     """
 
     def __init__(self, name: str, url: str, team_id: str, token: str,
@@ -315,6 +316,10 @@ class VenueLink:
         self._on_reject = on_reject
         self._ws: Any = None
         self._synced = False
+        # Optional (the trader sets them): every public print, and session
+        # events this module does not handle itself (the finale's NEWS).
+        self.on_public_trade: Callable[[str, str, int, str, str], None] | None = None
+        self.on_event: Callable[[str, str, str, dict], None] | None = None
 
     async def send_order(self, symbol: str, side: str, quantity: int, price: float,
                          order_type: str = "ioc") -> bool:
@@ -352,6 +357,9 @@ class VenueLink:
                 self._on_fill("buy", msg["symbol"], int(msg["quantity"]), float(msg["price"]), st.name)
             elif msg.get("seller_id") == self.team_id:
                 self._on_fill("sell", msg["symbol"], int(msg["quantity"]), float(msg["price"]), st.name)
+            elif self.on_public_trade is not None:
+                self.on_public_trade(st.name, msg["symbol"], int(msg["quantity"]),
+                                     msg.get("buyer_id", ""), msg.get("seller_id", ""))
         elif kind == "leaderboard" and not self._synced:
             me = next((e for e in msg.get("traders", []) if e.get("team_id") == self.team_id), None)
             if me is not None and "cash" in me:
@@ -376,6 +384,8 @@ class VenueLink:
             elif ev == "SESSION_CLOSED":
                 st.session_open = False
             st.on_halt_event(ev, data)
+            if ev == "NEWS" and self.on_event is not None:
+                self.on_event(st.name, ev, msg.get("message", ""), data)
         elif kind == "error":
             code = msg.get("code")
             if code == "SYMBOL_HALTED":            # this venue's halt, not the primary's
