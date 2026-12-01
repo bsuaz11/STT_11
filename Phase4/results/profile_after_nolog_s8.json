@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "label": "after_nolog_s8",
+    "decision_log": false,
+    "tape": "session_week08_20261120_214022_market.jsonl.gz",
+    "messages": 30132,
+    "runs": 7,
+    "git": "d322b36+dirty",
+    "python": "3.13.12",
+    "roles": [
+      "ipo",
+      "leadlag",
+      "ml",
+      "probe",
+      "signal"
+    ],
+    "method": "perf_counter_ns per call; median over runs of each statistic; 1 warm-up run dropped"
+  },
+  "parse": {
+    "n": 30132,
+    "mean_us": 5.613833565644498,
+    "p50_us": 5.417,
+    "p90_us": 6.5,
+    "p99_us": 12.333,
+    "max_us": 63.875
+  },
+  "book": {
+    "n": 28955,
+    "mean_us": 9.37677692971853,
+    "p50_us": 10.958,
+    "p90_us": 19.417,
+    "p99_us": 52.25,
+    "max_us": 136.583
+  },
+  "decide": {
+    "n": 3828,
+    "mean_us": 18.344174764890283,
+    "p50_us": 17.667,
+    "p90_us": 34.917,
+    "p99_us": 62.209,
+    "max_us": 99.708
+  },
+  "tick": {
+    "n": 1914,
+    "mean_us": 266.2603301985371,
+    "p50_us": 269.753,
+    "p90_us": 400.5,
+    "p99_us": 892.001,
+    "max_us": 1329.504
+  },
+  "orders_proposed": 112,
+  "orders_gated": 92,
+  "decision_log_lines": 0
+}

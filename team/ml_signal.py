@@ -72,6 +72,32 @@ class Intent:
     source: str             # "model" | "fallback"
 
 
+def _linear_form(pipe, sample, probs, tol: float = 1e-12):
+    """(mean, scale, coef.T, intercept) if `pipe` is StandardScaler → multinomial
+    LogisticRegression and that arithmetic reproduces its probabilities on the
+    recorded sample (same argmax, |Δp| ≤ tol); else None (keep sklearn)."""
+    import numpy as np
+    try:
+        scaler, model = pipe.named_steps["scaler"], pipe.named_steps["model"]
+        mean = np.asarray(scaler.mean_ if scaler.with_mean else 0.0, dtype=np.float64)
+        scale = np.asarray(scaler.scale_ if scaler.with_std else 1.0, dtype=np.float64)
+        wt = np.asarray(model.coef_, dtype=np.float64).T.copy()
+        b = np.asarray(model.intercept_, dtype=np.float64)
+        if wt.shape[1] != len(model.classes_) or wt.shape[1] < 3:
+            return None                   # binary/OvR models: keep sklearn
+        z = ((sample - mean) / scale) @ wt + b
+        z -= z.max(axis=1, keepdims=True)
+        e = np.exp(z)
+        fast = e / e.sum(axis=1, keepdims=True)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    if fast.shape != probs.shape or not (fast.argmax(1) == probs.argmax(1)).all() \
+            or float(np.abs(fast - probs).max()) > tol:
+        logger.info("ML: numpy form differs from the pipeline on the sample — using sklearn")
+        return None
+    return mean, scale, wt, b
+
+
 class MLSignal:
     def __init__(self, model_dir: pathlib.Path | None = None, version: int | None = None,
                  now: datetime | None = None, fallback: str | None = None) -> None:
@@ -80,6 +106,7 @@ class MLSignal:
         self.fallback = fallback or FALLBACK
         self.features = OnlineFeatures()
         self.pipe = None
+        self._linear = None                   # (mean, scale, coef.T, intercept): numpy fast path
         self.meta: dict = {}
         self.status = "model"
         self.reason = ""
@@ -136,6 +163,7 @@ class MLSignal:
         if hashlib.sha256(np.round(probs, 12).tobytes()).hexdigest() != meta.get("sample_proba_sha256"):
             return self._fail("replay", "the recorded sample rows predict differently")
         self.pipe = pipe
+        self._linear = _linear_form(pipe, sample, probs)
         self.universe = set(meta.get("universe") or [])
         self.k = int(meta.get("horizon_ticks", self.k))
         self.stride = int(meta.get("stride_ticks", self.stride))
@@ -145,6 +173,19 @@ class MLSignal:
                     "Sharpe/session %.2f", self.version, meta.get("model"), len(FEATURES),
                     meta.get("trained_through"), self.wf_hit or float("nan"),
                     meta["metrics"]["walk_forward_summary"].get("sharpe_session", float("nan")))
+
+    def _proba(self, X):
+        """Class probabilities. The numpy form of the pipeline when it was
+        proven equal to sklearn's on the recorded sample at load (~10 µs for
+        ten rows instead of ~140 µs of sklearn's per-call validation)."""
+        if self._linear is None:
+            return self.pipe.predict_proba(X)
+        import numpy as np
+        mean, scale, wt, b = self._linear
+        z = ((X - mean) / scale) @ wt + b
+        z -= z.max(axis=1, keepdims=True)
+        e = np.exp(z)
+        return e / e.sum(axis=1, keepdims=True)
 
     def _fail(self, status: str, why: str) -> None:
         self.status, self.reason, self.pipe = f"fallback:{status}", why, None
@@ -197,7 +238,7 @@ class MLSignal:
         if self.live:
             import numpy as np
             X = np.array([due[s][1] for s in syms], dtype=np.float64)
-            P = self.pipe.predict_proba(X)
+            P = self._proba(X)
             for s, p in zip(syms, P):
                 cls = int(p.argmax())
                 if cls != 1:
