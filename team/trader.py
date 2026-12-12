@@ -109,6 +109,8 @@ POSITION_LIMIT = 1000
 POSITION_BUFFER = 20          # stay this far under the limit
 BROKER_MAX_SHARES = 150
 MAX_ORDER_SHARES = 500        # venue rejects anything larger
+# HW9 feature flag: per-order notional cap in dollars. Unset/0 = OFF (unchanged).
+MAX_ORDER_NOTIONAL = float(os.environ.get("STT_MAX_ORDER_NOTIONAL", "0") or 0)
 # Gross and net notional caps live in team/risk.py (TRADER_LIMITS).
 MAINTENANCE_FRACTION = 0.4    # the venue liquidates below this × capital
 RISK_OFF_MARGIN = 0.20        # reduce-only this far above that line
@@ -1383,6 +1385,8 @@ class MyTrader(Trader):
         qty = min(qty, allowed)
         if qty > MAX_ORDER_SHARES:
             qty, cut = MAX_ORDER_SHARES, f"max order size {MAX_ORDER_SHARES}"
+        if MAX_ORDER_NOTIONAL > 0 and not closing and qty * px > MAX_ORDER_NOTIONAL:
+            qty, cut = int(MAX_ORDER_NOTIONAL // px), f"order notional cap ${MAX_ORDER_NOTIONAL:,.0f}"
         if side == "buy" and px > 0:              # the venue checks cash on every buy
             afford = int(portfolio.cash * CASH_USE / px)
             if afford < qty:
