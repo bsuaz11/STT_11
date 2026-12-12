@@ -1,0 +1,248 @@
+*   1231e2c (origin/develop) Merge pull request #43 from bsuaz11/hotfix/v1.1.1
+|\  
+* \   7ff0689 Merge pull request #41 from bsuaz11/main
+|\ \  
+| | | * 176a3ce (HEAD -> docs/hw9-task6, tag: v1.1.1, origin/main, origin/HEAD, main) Merge pull request #42 from bsuaz11/hotfix/v1.1.1
+| | |/| 
+| |/|/  
+| | * 5c06e80 (origin/hotfix/v1.1.1, hotfix/v1.1.1) Hotfix v1.1.1: CI actions on Node 24; remove duplicated notional-cap lines
+| |/  
+| *   2899e24 (tag: v1.1.0) Merge pull request #40 from bsuaz11/release/v1.1.0
+| |\  
+| | * ea5f607 (origin/release/v1.1.0, release/v1.1.0) Release v1.1.0: changelog
+| |/  
+|/|   
+* |   3d0b5c0 (develop) Merge pull request #39 from bsuaz11/feature/order-notional-cap
+|\ \  
+| |/  
+|/|   
+| * d421264 (origin/feature/order-notional-cap, feature/order-notional-cap) Feature flag: per-order notional cap in gate(), off unless STT_MAX_ORDER_NOTIONAL is set
+| * ffa539e Feature flag: per-order notional cap in gate(), off unless STT_MAX_ORDER_NOTIONAL is set
+| * 0b28f99 Feature flag: tests for an optional per-order notional cap (OFF by default)
+|/  
+*   671c6c1 (origin/brett_branch, brett_branch) Merge pull request #37 from bsuaz11/hannah_branch
+|\  
+| * fd6fe6a (origin/hannah_branch) delete part to transition to me
+* |   778a3dd Merge pull request #38 from bsuaz11/megan_branch
+|\ \  
+| |/  
+|/|   
+| * 4c64798 (origin/megan_branch) HW9 Task 6: handoff note for Brett (branch protection, flagged feature PR, v1.1.0 release, v1.1.1 hotfix)
+| * 70fc697 HW9 Task 5: fix flaky reconnect test (compare live book objects, not reusable ids)
+| * 912b0fa HW9 Task 5: run-book for disconnects and stale books, with regression tests and a stale-quote fix
+| * 889cc2d HW9 Task 4: 2,000-tick offline run of the finale bot with a risk-adjusted table
+| * d6ee467 HW9 Task 3: add screenshot of the green CI run (all steps passing)
+| * 44f74d7 HW9 Task 3: write up the CI pipeline, green run link and 81.69% coverage
+| * f281949 HW9 Task 3: CI runs pytest with a 70% coverage floor on team/ and the offline sim smoke test
+| * 7ae1180 HW9 Task 2: kill switch runs first in on_tick, with tests proving it fires and stays fired
+| * 4e96d0f HW: pytest suite for the finale bot, sim adapter, NaN-price fix
+|/  
+*   123a61a Merge pull request #36 from bsuaz11/brett_branch
+|\  
+| * 61f08e8 Phase 5 writeups
+* | 8528bd7 Merge pull request #35 from bsuaz11/brett_branch
+|\| 
+| * 81aac3a Phase5 writeups
+* | 346fabc Merge pull request #34 from bsuaz11/brett_branch
+|\| 
+| * 70b5b5d updated demo materials
+* | 8b14747 Merge pull request #33 from bsuaz11/brett_branch
+|\| 
+| * e4cb1e8 Brett and Megan Demo Materials
+| * c1d82ef finale log
+* | e6a5ea9 Merge pull request #32 from bsuaz11/brett_branch
+|\| 
+| * 86e7de0 Phase 5 finale bot: desk tells, NEWS tape, flat in ARENA10
+* | d54b86e Merge pull request #31 from bsuaz11/brett_branch
+|\| 
+| * a211a4e Phase 4: CI and monitor screenshots
+| * 6c15768 OPS.md: link the green CI run
+| * 1489c39 test_phase4_ops: compare the broker's venue label to the bot's own
+| * 163dbfc Kill-file poll: don't trust a fresh folder mtime (fixes CI on Linux)
+| * 7463295 Phase 4: session 7/8 replay evidence and OPS.md
+| * df17637 Phase 4: structured decision log, monitor, and the closing-oversell fix
+| * 723bfac Phase 4: faster decision path and the profiling script
+* | b5a9005 Merge pull request #30 from bsuaz11/brett_branch
+|\| 
+| * d322b36 Homework 8
+* | a3065c6 Merge pull request #29 from bsuaz11/brett_branch
+|\| 
+| *   f84afcd Merge remote-tracking branch 'origin/main' into brett_branch
+| |\  
+| |/  
+|/|   
+* |   2011459 Merge pull request #28 from bsuaz11/hannah_branch
+|\ \  
+| * | 271bfe5 homeowkr 7 deliverables
+* | |   52c6524 Merge pull request #27 from bsuaz11/brett_branch
+|\ \ \  
+| |/ /  
+|/| |   
+| | * 986bedf Week 8 Bot Updates
+| |/  
+| *   81cda80 Merge remote-tracking branch 'origin/main' into brett_branch
+| |\  
+| |/  
+|/|   
+* |   3f3b66d Merge pull request #26 from bsuaz11/brett_branch
+|\ \  
+* \ \   cc024e4 Merge pull request #25 from bsuaz11/hannah_branch
+|\ \ \  
+| * | | eadc2f8 hw6
+| * | | b3c0af2 Engine update from the course template (week 7 fast market)
+| * | |   37de654 Merge branch 'main' of https://github.com/bsuaz11/STT_11 into hannah_branch
+| |\ \ \  
+| |/ / /  
+|/| | |   
+* | | |   5e8dc2b Merge pull request #23 from bsuaz11/brett_branch
+|\ \ \ \  
+* \ \ \ \   4b0ace7 Merge pull request #22 from bsuaz11/brett_branch
+|\ \ \ \ \  
+| | | * | | 395eb4a added week5 session for backtesting
+| |_|/ / /  
+|/| | | |   
+| | | | * c7658fd Phase 3: RISK.md, guard evidence, stress and Session 6 replay
+| | | | * bc4128e Phase 3: wire the risk layer into trader, broker and exchange
+| | | | * 580018e Phase 3: risk module, kill switch and guard tests
+| | | |/  
+| | | * 7872957 Week 7 Bots
+| | | * 7a89067 Engine update from the course template (week 7 fast market)
+| | |/  
+| | * dfb58db Phase2 tape replay + live comparison + replay evidence
+| | * 66220fe Phase2 signal + backtest/look ahead checks + backtest.md + equity curve
+| | * c0f61d8 Week 6 bots
+| |/  
+| * 8ab317d Phase2
+|/  
+*   cddd068 Merge pull request #21 from bsuaz11/hannah_branch
+|\  
+| * 46f1794 q2 through 4
+* | af93eb9 Merge pull request #20 from bsuaz11/hannah_branch
+|\| 
+| * 595d70c getting recordings + loading into sqlite
+|/  
+*   4a7dec5 Merge pull request #19 from bsuaz11/brett_branch
+|\  
+| * 5a93150 week 5 bots
+* | 2bd010d Merge pull request #18 from bsuaz11/brett_branch
+|\| 
+| * 88ab907 sample output for ws client
+* | bac485e Merge pull request #17 from bsuaz11/brett_branch
+|\| 
+| * 9f3ca3b HW3 Websocket & schema versioning tasks
+|/  
+*   1297377 Merge pull request #16 from bsuaz11/brett_branch
+|\  
+| * 991c7a4 broker week 4
+* |   026b880 Merge pull request #15 from bsuaz11/megan_branch
+|\ \  
+| |/  
+|/|   
+| * 54d08e7 Task 3 (negative tests)
+| * f0ad53f Task 2
+| * a5cb61f Task 1
+|/  
+*   445c8fc (tag: phase1) Merge pull request #14 from bsuaz11/hannah_branch
+|\  
+| * e521007 phase1 writeup and log with disconnect
+* | 1ab92d8 Merge pull request #13 from bsuaz11/hannah_branch
+|\| 
+| * 454d5d9 added mean reversion strategy for this weeks session
+* | f07a484 Merge pull request #12 from bsuaz11/hannah_branch
+|\| 
+| * 28ed9a6 moved into folder 2, added table
+|/  
+*   bafcb0b Merge pull request #11 from bsuaz11/brett_branch
+|\  
+| * 17e6d0b week 3 broker
+| * 5e5847a week 3 trader bot
+| *   ea1d855 Merge branch 'main' of https://github.com/bsuaz11/STT_11 into brett_branch
+| |\  
+| |/  
+|/|   
+* |   2890da0 Merge pull request #9 from bsuaz11/megan_branch
+|\ \  
+| * | f35a870 added comment to paragraph and the "wrong version" in separate file
+| * | e8b138b 200-word explanation
+* | | 7956495 Merge pull request #8 from bsuaz11/megan_branch
+|\| | 
+| * | 7f0ad4d Meg Q2 Code
+|/ /  
+| * 2fe4111 data
+| * a647190 week 3 trader bot
+|/  
+*   2cefc1b Merge pull request #7 from bsuaz11/hannah_branch
+|\  
+| * b79add4 producer + consumer pipelne done with screenshot of table
+* | 64f1389 Merge pull request #6 from bsuaz11/hannah_branch
+|\| 
+| * e46dcda adding week 3 new py files + json from template
+* | bfca905 Merge pull request #5 from bsuaz11/hannah_branch
+|\| 
+| * 5d5a5b9 homework 1 write up
+| * 7ca6d92 phase0 uml done + reorganized into one folder
+* | d290e40 Merge pull request #4 from bsuaz11/hannah_branch
+|\| 
+| * 5a5fa68 edits to on_session to make sure we pass friday's session
+|/  
+*   13b448c Merge pull request #3 from bsuaz11/brett_branch
+|\  
+| * bf2af60 ALLOCATION.md done
+| * 3a71e15 week 2 trader script
+|/  
+*   1f89109 Merge pull request #2 from bsuaz11/hannah_branch
+|\  
+| *   8e5cba8 Merge branch 'hannah_branch' of https://github.com/bsuaz11/STT_11 into hannah_branch
+| |\  
+| * | e63b752 order_log, and uml in progress, and edits to trader
+* | |   8395d05 Merge pull request #1 from bsuaz11/hannah_branch
+|\ \ \  
+| | |/  
+| |/|   
+| * |   05733e7 Merge branch 'main' into hannah_branch
+| |\ \  
+| |/ /  
+|/| /   
+| |/    
+* | 28e32d4 trading scripts from week 1
+| * 4d5a066 added on_ipo and on_event and allocation.md
+|/  
+* ee4680a updated scripts + smoke test
+* 902defe exchange update
+* b4ac86b Registered Team
+* 4bebce8 Update smoke test to current claude model
+* 2fc4142 Initial commit
+* a89193e (template/main) Engine for week 8 (big data): hidden lead-lag links between stocks (engine/exchange/leadlag.py) and season/week08.json's lead_lag spec. Locally the links are drawn at random each run (practise finding them); the graded links on the hosted venue come from the venue's own seed.
+* 04f5350 Sync engine for week 7 (fast market): FLASH events and the 0.2 s snapshot cadence, offline season simulator (make season WEEK=7) with the ten week files under season/, replay (make replay FILE=...). Team code (team/), arena SDK and requirements unchanged.
+* 284b3a1 season/: the ten week scenarios + scripts/season_sim.py (make season WEEK=N); make replay; README
+* e937451 scripts/replay_session.py: replay a session tape (sessions/*.jsonl) at speed into a local dashboard — the Week 2 recap asks for it
+* cfb6d2a Connection checks dial EXCHANGE_URL (the hosted wss://feed.* address from make register) instead of ws://host:8765, which the TLS venue does not expose; test_remote derives wss://feed.<host> for an https:// arena, --ws-url override
+* 9164d2e Smoke check 3: generative AI is optional — passes with no provider key; with a key set (Anthropic, OpenAI or Gemini) the provider must answer
+* 84822c8 Sync engine: EXCHANGE_BIND, fee schedule announced at connect
+* 47424be Sync engine: sim/ package (SimSession), connect-URL log, SYNTH + crypto securities, CANCEL_ON_DISCONNECT, smoke summary
+* 66b4dcd requirements: add anthropic (smoke test check 3)
+* 73da1ea Add Week-0 smoke test (tests/test_smoke.py) + sync engine (dormant leverage)
+* 8b7ea7e Sync engine: queue mechanics + fill attribution + signal inputs
+* bf2dee1 Broker: BASE_SPREAD env-tunable
+* 72374a6 Scoring: drawdown penalty applied by sign (balance fix)
+* 5530a91 Season guide: weeks 1-3 long-only, shorts/IPO/dividends from week 4
+* 8a19195 Engine hardening: HIGH audit findings (limits, grants, roles, halt)
+* 9932ea9 Engine hardening: scoring, STP, MOC, fees, IPO, auth (audit criticals)
+* d7cbf3b Ship SIMULATOR_GUIDE.md
+* 3bc16d6 Student FAQ (docs/FAQ.md)
+* 81fce72 Reconnect cleanup fix (websockets>=12 has no ws.closed)
+* f537718 Reconnect on clean exchange close; CommandAck message type
+* bc0dacc Student-friction fixes: .env auto-load, safe re-register, proxy detection, sim bridge, staggered broker quotes
+* f51e0e6 wss support: EXCHANGE_URL override, TLS-arena registration
+* 5da774f Sync template: scenario tournament + closed-book MCQ midterm, engine updates
+* 63a6ce3 IPOs: on_ipo hook, IPO DESK, listing-day mechanics
+* a550f08 Roadmap build: SDK-visible mechanics (MOC, firm STP), guide updates
+* 45ac40f SDK-first guides from the audit
+* 6e47e2d EOD reconciliation + short P&L attribution fix
+* 7d698e7 SEASON_GUIDE: config-block schema + the shop-as-strategy buy guide
+* 127ec7f Night build: market realism + SDK-visible mechanics
+* 01a8cb3 Ship docs/ROADMAP.md — every TODO mapped to a week
+* 0227055 Simplify: engine under engine/, root is just what you touch
+* 6834f94 Student SDK: derive arena.Trader/Broker/Exchange instead of editing the engine
+* 2553ff5 Docs: venue fee schedules — routing on fees, publishing your own
+* 006d60c Add docs/CONNECTING.md — hosted arena connection guide

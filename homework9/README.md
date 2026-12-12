@@ -10,7 +10,7 @@
 | 3. CI | done | [.github/workflows/checks.yml](../.github/workflows/checks.yml), [green run](https://github.com/bsuaz11/STT_11/actions/runs/49013356085) |
 | 4. Integrated offline run | done | [run_finale_session.py](run_finale_session.py), [artifacts/](../artifacts/) |
 | 5. Run-book | done | [RUNBOOK.md](RUNBOOK.md), [tests/test_hw_runbook.py](../tests/test_hw_runbook.py) |
-| 6. Git flow | in progress (Brett) | [TASK6_HANDOFF.md](TASK6_HANDOFF.md) |
+| 6. Git flow | done | [TASK6_HANDOFF.md](TASK6_HANDOFF.md) |
 
 Run everything (no network): `make test`, or with coverage
 `PYTHONPATH=engine:. python -m pytest tests/ -q --cov=team --cov-fail-under=70`
@@ -145,3 +145,13 @@ Orders: 0 sent, 0 blocked by gate(), over 6000 on_tick calls. ML model: 0 calls 
 | "The book disappeared / the price went stale" | `test_2a` (×5): a quote older than 5 s is never routed, and the order goes as soon as a fresh one arrives. Plus the finale suite's dead-book failure-injection test. |
 
 **A second bug found and fixed.** With a single venue, `TakerBot._route()` sent orders straight to the primary without checking the quote's age. An order priced off a **2-minute-old** quote reached the wire. The primary now gets the same 5 s rule (`STALE_SEC`) that `route()` applies to the other venues. With the fix removed, 3 of the `test_2a` cases fail.
+
+
+## 6. Git flow
+
+- **Protection:** `main` and `develop` require a pull request, 1 approval and the `test` check, with no bypass for admins: [protect_main_and_develop.png](protect_main_and_develop.png).
+- **Feature PR** (what / why / how tested / rollback): https://github.com/bsuaz11/STT_11/pull/39. CI went red on the tests-only commit ([pr_red.png](pr_red.png)) and green after the implementation ([pr_green.png](pr_green.png)), and a teammate who is not the author approved it ([pr_approval.png](pr_approval.png)). The flag `STT_MAX_ORDER_NOTIONAL` is off by default; [tests/test_hw_feature_flag.py](../tests/test_hw_feature_flag.py) proves the OFF path is unchanged.
+- **Release and hotfix:** `release/v1.1.0` merged into `main`, tagged `v1.1.0` with its [CHANGELOG.md](../CHANGELOG.md) line, and merged back into `develop`. `hotfix/v1.1.1` branched off `main` (CI actions on Node 24, plus removing notional-cap lines duplicated during the feature work), tagged `v1.1.1` (PATCH), and merged into `develop`.
+- **Tags** (`git tag -n1`):
+
+- **Graph:** [git_graph.txt](git_graph.txt) (`git log --graph --oneline --decorate --all`).

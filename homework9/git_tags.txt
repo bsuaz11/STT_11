@@ -1,0 +1,3 @@
+phase1          Merge pull request #14 from bsuaz11/hannah_branch
+v1.1.0          v1.1.0: HW9 release (tests, kill switch, CI, run-book, notional-cap flag)
+v1.1.1          v1.1.1: hotfix, CI actions on Node 24, duplicate-line cleanup
