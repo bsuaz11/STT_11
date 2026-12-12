@@ -8,7 +8,7 @@
 | 1. pytest suite | done | [tests/test_hw_finale_suite.py](../tests/test_hw_finale_suite.py) |
 | 2. Kill switch | done | [team/trader.py](../team/trader.py) `_decide()`, [team/risk.py](../team/risk.py), [tests/test_hw_kill_switch.py](../tests/test_hw_kill_switch.py) |
 | 3. CI | done | [.github/workflows/checks.yml](../.github/workflows/checks.yml), [green run](https://github.com/bsuaz11/STT_11/actions/runs/49013356085) |
-| 4. Integrated offline run | to do | |
+| 4. Integrated offline run | done | [run_finale_session.py](run_finale_session.py), [artifacts/](../artifacts/) |
 | 5. Run-book | to do | |
 | 6. Git flow | to do | |
 
@@ -89,3 +89,46 @@ It also checks that every bot module imports, including `team.sim_adapter`. `mak
 CI shows one more skip than a laptop does: the week-0 smoke check needs a team token from `.env`, which is never committed.
 
 ![Green CI run](ci_green.png)
+
+---
+
+## 4. Integrated offline run
+
+**Unlock level.** The finale bot claims **Level 6** (full markets). It routes every order to the best venue after fees, across the primary and secondary exchanges: multi-venue smart order routing, OPTION F, in [`route()` in team/venues.py](../team/venues.py#L148), called from [`TakerBot._route()` in team/trader.py](../team/trader.py#L2134). It also trades an offline-trained ML signal (OPTION E, [`MLSignal` in team/ml_signal.py](../team/ml_signal.py#L101)) and the week-8 lead-lag links ([team/leadlag.py](../team/leadlag.py#L129)).
+
+**The run.** [run_finale_session.py](run_finale_session.py) runs the assignment's session exactly, with `MyBot` = [`SimFinaleBot`](../team/sim_adapter.py) (the finale seat, every role on):
+
+```python
+result = SimSession().run(n_ticks=2000, seed=7, symbols=["AAPL", "NVDA", "TSLA"],
+                          strategies=[("my_finale_bot", as_signal_fn(SimFinaleBot()))])
+result.print_summary(); result.to_csv("artifacts/finale_session.csv"); result.plot_pnl()
+```
+
+Reproduce it with `PYTHONPATH=engine:. python homework9/run_finale_session.py` (about 8 s, no network, deterministic).
+
+**Committed artifacts:** [finale_session.csv](../artifacts/finale_session.csv) (trade log), [finale_session_summary.txt](../artifacts/finale_session_summary.txt) (`print_summary()` and `plot_pnl()` output), [finale_pnl.png](../artifacts/finale_pnl.png), [finale_metrics.json](../artifacts/finale_metrics.json).
+
+| Metric | Value |
+|---|---|
+| Total return | +0.0000%  ($100,000.00 → $100,000.00) |
+| Volatility of returns (per tick) | 0.000000 |
+| Sharpe-like (mean/vol × √n, per session) | n/a (no variance: flat all session) |
+| Max drawdown | 0.0000% |
+| Season score (`score_equity`, risk_adjusted) | -1.0000 on the per-tick path; -1.0000 sampled every 60 ticks (the season cadence) |
+| Turnover (traded notional / start equity) | 0.0000×  ($0.00, 0 fills) |
+| Fees: taker cost | $0.00 |
+| Fees: maker rebate earned | $0.00  (the sim pays no rebates; maker fees paid $0.00) |
+
+Orders: 0 sent, 0 blocked by gate(), over 6000 on_tick calls. ML model: 0 calls in 396 decisions. Kill switch: never tripped.
+
+![Finale bot net worth, offline](../artifacts/finale_pnl.png)
+
+**Reading the table honestly.**
+
+- **The bot stays flat offline, by design of its edges, not by accident.** Everything it trades needs data the simulator does not produce: desk tells and the NEWS tape (finale only), the hidden lead-lag links, a probe on MSFT (not a sim symbol), and the ML model, which was trained on arena books and called "flat" on every one of its 396 sim decisions. Nothing was blocked by the risk layer (0 orders blocked by `gate()`), and the kill switch never tripped, so the zeros are the bot choosing not to trade. They are not a guard misfiring. The trade log CSV is therefore empty apart from its header. The simulator's own broker did not trade either.
+- **Why the season score is −1, not 0.** `score_equity` scores return *above* the risk-free rate idle cash earns in the arena (0.012% per 60-tick snapshot), over a volatility floor equal to that same rate. The simulator pays no interest on cash, so a flat book trails the risk-free drift by exactly one floor unit: (0 − 0.012%) / 0.012% = −1. In the arena, idle cash earns the rate and scores about 0. The formula is built so that doing nothing cannot win the season.
+- **Fees.** The simulator charges a flat 0.1% per trade, half to each side, and pays **no maker rebate**. Every bot order goes in as an IOC/market order, so any fee would be taker cost. With no trades, both are $0.
+- **Sharpe-like** is undefined, because volatility is exactly 0.
+- **Where the risk layer is shown working under loss:** Task 2's simulator test, where the stop trips at −$101.78 and then stays silent.
+
+**`make test` / `make sim`:** both pass. Full output: [make_test_output.txt](make_test_output.txt) (**467 passed, 6 skipped**) and [make_sim_output.txt](make_sim_output.txt) (3,600-tick offline session, exit 0).
