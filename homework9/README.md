@@ -10,7 +10,7 @@
 | 3. CI | done | [.github/workflows/checks.yml](../.github/workflows/checks.yml), [green run](https://github.com/bsuaz11/STT_11/actions/runs/49013356085) |
 | 4. Integrated offline run | done | [run_finale_session.py](run_finale_session.py), [artifacts/](../artifacts/) |
 | 5. Run-book | done | [RUNBOOK.md](RUNBOOK.md), [tests/test_hw_runbook.py](../tests/test_hw_runbook.py) |
-| 6. Git flow | to do | |
+| 6. Git flow | in progress (Brett) | [TASK6_HANDOFF.md](TASK6_HANDOFF.md) |
 
 Run everything (no network): `make test`, or with coverage
 `PYTHONPATH=engine:. python -m pytest tests/ -q --cov=team --cov-fail-under=70`
