@@ -90,7 +90,7 @@ async def test_1a_the_reconnect_loop_survives_every_kind_of_drop(seat, monkeypat
     The script: clean close, abnormal close, host unreachable, an unexpected
     error inside listen, clean close, then the test stops the loop."""
     script = ["clean", "closed", "unreachable", "error", "clean", "stop"]
-    seen = {"connects": 0, "markets": set(), "synced_flags": []}
+    seen = {"connects": 0, "markets": [], "synced_flags": []}
     bot = TakerBot(seat)
 
     async def fake_connect(self):                       # TraderBot.connect: the socket
@@ -104,7 +104,7 @@ async def test_1a_the_reconnect_loop_survives_every_kind_of_drop(seat, monkeypat
         self._step = step
 
     async def fake_listen(self):                        # returns or raises like a dropped socket
-        seen["markets"].add(id(self.market))            # run() rebuilt the book view
+        seen["markets"].append(self.market)             # kept alive, so ids can't be reused
         seen["synced_flags"].append(self._portfolio_synced)
         if self._step == "closed":
             raise _closed()
@@ -124,7 +124,7 @@ async def test_1a_the_reconnect_loop_survives_every_kind_of_drop(seat, monkeypat
     with pytest.raises(asyncio.CancelledError):
         await bot.run()
     assert seen["connects"] == len(script)              # it kept dialling after every drop
-    assert len(seen["markets"]) == 4                    # a fresh book after each real connect
+    assert len({id(m) for m in seen["markets"]}) == 4   # a fresh book after each real connect
     assert seen["synced_flags"] == [False] * 4          # cash/positions re-read from the venue
     assert "reconnects" in seat.risk.kill.reasons()     # 4 connects, 3 of them RE-connects
 
