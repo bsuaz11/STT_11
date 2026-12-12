@@ -6,10 +6,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.11"}
-      - run: pip install -r requirements.txt
-      - run: PYTHONPATH=engine:. pytest tests/ -q
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: install
+        run: pip install -r requirements.txt pytest-cov
+      # make test, plus the coverage floor on our own package (team/)
+      - name: tests + coverage floor (team/ >= 70%)
+        run: PYTHONPATH=engine:. python -m pytest tests/ -q --cov=team --cov-fail-under=70
+      # make sim: the end-to-end offline session (no network)
+      - name: end-to-end smoke (make sim)
+        run: PYTHONPATH=engine:. python -m sim.session
       - name: bots import cleanly
         run: |
           PYTHONPATH=engine:. python -c "import arena, trader.trader, broker.broker, exchange.server"
-          if [ -d team ]; then PYTHONPATH=engine:. python -c "import team.config, team.trader, team.broker"; fi
+          if [ -d team ]; then PYTHONPATH=engine:. python -c "import team.config, team.trader, team.broker, team.sim_adapter"; fi

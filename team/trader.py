@@ -74,6 +74,7 @@ from team.tells import AGG_SEC as TELL_AGG_SEC
 from team.tells import Tell, TellTracker
 from team.venues import (
     MAX_SECONDARY,
+    STALE_SEC,
     CombinedPortfolio,
     Route,
     VenueLink,
@@ -240,6 +241,12 @@ STATE_MAX_AGE_TICKS = 3600    # older than a block: it belongs to another sessio
 # hearing about its fills: another process (here or on a teammate's machine)
 # holds the seat's connection. It stops trading rather than trade blind.
 STAND_DOWN_BOARDS = 3         # consecutive mismatching leaderboards (~2 s apart)
+
+
+def _good_px(x: float | None) -> float | None:
+    """x if it is a usable price, else None. A NaN is truthy in Python, so
+    `if bid:` alone lets a NaN quote through to an order price."""
+    return x if x is not None and math.isfinite(x) and x > 0 else None
 
 
 class RoundTrip:
@@ -425,19 +432,17 @@ class MyTrader(Trader):
     def _decide(self, market: MarketData, portfolio: Portfolio) -> tuple[Signal | None, str]:
         """(order or None, what produced it — or why nothing could)."""
         self._cash = portfolio.cash
-        if self.tells is not None and self.tells.pending():
-            self.flush_tells()
-        for sym in self.halts.expired():
+        for sym in self.halts.expired():          # state only: the flatten must know halts
             self._on_resumed(sym)
         if self._in_auction or self._liquidated or self._stood_down:
             return None, ("auction" if self._in_auction else
                           "liquidated" if self._liquidated else "stood_down")
-        for sym in market.symbols():
-            if sym not in self._open_mid:
-                mid = market.mid_price(sym)
-                if mid:
-                    self._open_mid[sym] = mid
 
+        # ── The guard: before any signal logic ──────────────────────────
+        # Daily-loss stop (session hard stop) -> kill switch with flatten:
+        # one closing IOC a tick, largest position first, then None for the
+        # rest of the session (the trip latches until the next SESSION_OPEN).
+        # Position-per-symbol and gross/net notional caps run in gate().
         equity = self._equity_now = self._equity(market, portfolio)
         decision = self.risk.update(self.clock.now(), equity, portfolio.positions,
                                     self._marks(market, portfolio))
@@ -445,6 +450,14 @@ class MyTrader(Trader):
             return self._reduce_largest(market, portfolio, "KILL SWITCH flatten"), "kill_flatten"
         if decision.kill:                         # kill switch: send nothing new
             return None, "kill"
+
+        if self.tells is not None and self.tells.pending():
+            self.flush_tells()
+        for sym in market.symbols():
+            if sym not in self._open_mid:
+                mid = market.mid_price(sym)
+                if mid:
+                    self._open_mid[sym] = mid
         for sym in decision.flatten:              # per-position stop
             sig = self._close(sym, market, portfolio, "POSITION STOP")
             if sig is not None:
@@ -1231,8 +1244,8 @@ class MyTrader(Trader):
     def _mark(self, sym: str, market: MarketData) -> float:
         """Venue mark, else the mid, else (an IPO allocation before it lists)
         the offer price, else what we paid. 0.0 only if nothing is known."""
-        return (self._ref.get(sym) or market.mid_price(sym) or self._offer.get(sym)
-                or self.risk.book.entry(sym) or 0.0)
+        return (_good_px(self._ref.get(sym)) or _good_px(market.mid_price(sym))
+                or self._offer.get(sym) or self.risk.book.entry(sym) or 0.0)
 
     def _equity(self, market: MarketData, portfolio: Portfolio) -> float:
         """Net worth at the venue mark — what the maintenance check uses."""
@@ -1263,8 +1276,8 @@ class MyTrader(Trader):
         qty = portfolio.positions.get(sym, 0)
         if not qty or self.halts.is_halted(sym) or self._is_pending(sym):
             return None
-        bid, ask = market.best_bid(sym), market.best_ask(sym)
-        mark = self._ref.get(sym)                 # after a gap the touch can be stale:
+        bid, ask = _good_px(market.best_bid(sym)), _good_px(market.best_ask(sym))
+        mark = _good_px(self._ref.get(sym))       # after a gap the touch can be stale:
         if qty > 0 and bid:                       # price off the worse of the two
             side, px = "sell", round(min(bid, mark or bid) * (1 - SLIP_BPS / 1e4), 2)
         elif qty < 0 and ask:
@@ -1328,6 +1341,10 @@ class MyTrader(Trader):
             return self._blocked(sig, "auction: IOCs are refused")
         if self.halts.is_halted(sym):
             return self._blocked(sig, "symbol halted")
+        if _good_px(px) is None:                  # NaN / zero / negative: never send it
+            if sig is self._closing_sig:
+                self._closing_sig = None
+            return self._blocked(sig, f"bad price {px!r}")
         closing = sig is self._closing_sig
         self._closing_sig = None
         marks = self._marks(market, portfolio)
@@ -2126,6 +2143,15 @@ class TakerBot(_AdaptedTraderBot):
         prim.positions = dict(self.portfolio.positions)
         prim.halted = {s for s in prim.quotes if owner.halts.is_halted(s)}
         direct = Route("primary", sig.quantity, sig.price, sig.price, "primary")
+        q = prim.quotes.get(sig.symbol)
+        if (not self.links or pinned == "primary") and q is not None \
+                and time.monotonic() - q.at > STALE_SEC:
+            # The primary's book in this symbol has frozen while the socket
+            # stays up: the price was set off a stale touch. route() applies
+            # the same rule to the other venues; hold the order, don't guess.
+            logger.warning("Route: primary %s quote is %.0f s old (> %.0f s) — not sending",
+                           sig.symbol, time.monotonic() - q.at, STALE_SEC)
+            return None
         if not self.links or pinned == "primary":
             return direct                         # single venue: exactly as before
         if pinned is not None:                    # a tell / headline: the venue it came from

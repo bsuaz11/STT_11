@@ -1,0 +1,55 @@
+python tests/sim_session.py
+
+Running AlgoArena simulation — 3 600 ticks, 3 traders, SYNTH + AAPL…
+(3 600 ticks = one full sine cycle on SYNTH: prices swing $100→$110→$91→$101)
+
+  tick   360/3600  (10%)  trades=198  elapsed=0.0s
+  tick   720/3600  (20%)  trades=198  elapsed=0.0s
+  tick  1080/3600  (30%)  trades=358  elapsed=0.1s
+  tick  1440/3600  (40%)  trades=358  elapsed=0.1s
+  tick  1800/3600  (50%)  trades=551  elapsed=0.1s
+  tick  2160/3600  (60%)  trades=551  elapsed=0.1s
+  tick  2520/3600  (70%)  trades=593  elapsed=0.1s
+  tick  2880/3600  (80%)  trades=773  elapsed=0.1s
+  tick  3240/3600  (90%)  trades=868  elapsed=0.2s
+  tick  3600/3600  (100%)  trades=987  elapsed=0.2s
+  Simulation complete in 0.17s
+
+========================================================================
+  AlgoArena SimSession — 3600 ticks
+========================================================================
+
+  Symbol         Start         End      Change
+  ────────  ──────────  ──────────  ──────────
+  SYNTH       100.0000    101.0000  +     1.00%
+  AAPL        220.0000    222.6460  +     1.20%
+
+  #    Team                    Role         Net Worth   Realized PnL      Fees
+  ───  ──────────────────────  ────────  ────────────  ─────────────  ────────
+  1    momentum_bot            trader    $ 107,519.52  +    1,970.93    184.52
+  2    do_nothing_bot          trader    $ 100,000.00  +        0.00      0.00
+  3    mean_rev_bot            trader    $  85,679.65    -14,273.27     93.53
+  4    sim_broker              broker    $ 106,244.73  +   12,265.68    278.05
+
+  Trades: 987   Volume: $556,097.42   Exchange fees: $556.0974
+  Avg fills per trader: 329.0
+========================================================================
+
+  Net Worth Over Time (all traders)
+    +108,878 │              ∙∙∙∙∙∙∙∙∙                                                 
+    +106,999 │          ∙∙∙∙         ∙∙∙∙                                           ∙∙
+    +105,120 │       ∙∙∙                 ∙∙∙                                      ∙∙  
+    +103,242 │     ∙∙                       ∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙∙    
+    +101,363 │◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆
+     +99,484 │                        ○○○○○                                           
+     +97,605 │                             ○○○                                        
+     +95,726 │                                ○○○                                     
+     +93,847 │                                   ○○○                                  
+     +91,969 │                                      ○○○                               
+     +90,090 │                                         ○○○                            
+     +88,211 │                                            ○○○○○                       
+     +86,332 │                                                 ○○○○○○○○○○○○○○○○○○○○○○○
+     +84,453 │                                                                        
+             └────────────────────────────────────────────────────────────────────────
+              ∙ momentum_bot   ○ mean_rev_bot   ◆ do_nothing_bot
+
