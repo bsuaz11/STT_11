@@ -127,20 +127,21 @@ def test_limit_max_position_per_symbol_shrinks_the_order_before_it_is_sent(kill_
 
 
 def test_limit_gross_notional_caps_new_exposure(kill_dir):
-    # $100k equity, 1.5× gross: already $140k gross → room for $10k = 100 AMD.
-    pos = {"MSFT": 200, "NFLX": -85}                     # $80k + $59.5k = $139.5k gross
-    room = notional_room("buy", 100.0, "AMD", pos, {"MSFT": 400, "NFLX": 700, "AMD": 100},
+    # $100k equity, 2.0× gross: already $189.5k gross → room for $10.5k = 105 AMD.
+    pos = {"MSFT": 200, "NFLX": -85, "INTC": 500}        # $80k + $59.5k + $50k = $189.5k gross
+    room = notional_room("buy", 100.0, "AMD", pos,
+                         {"MSFT": 400, "NFLX": 700, "AMD": 100, "INTC": 100},
                          100_000.0, TRADER_LIMITS)
     assert room == 105
-    t = seat(kill_dir, cash=100_000.0 - 80_000 + 59_500, **pos)
+    t = seat(kill_dir, cash=100_000.0 - 80_000 + 59_500 - 50_000, **pos)
     order = t.gate(buy(qty=300), FakeMarket(AMD=(99.9, 100.1), MSFT=(399.9, 400.1),
-                                            NFLX=(699.9, 700.1)), t.portfolio)
+                                            NFLX=(699.9, 700.1), INTC=(99.9, 100.1)), t.portfolio)
     assert order is not None and order.quantity <= 105
 
 
 def test_limit_net_notional_caps_a_one_way_book(kill_dir):
-    # Net cap 1.0× equity: $90k long already → only $10k more long, but shorts are free.
-    pos, marks = {"MSFT": 225}, {"MSFT": 400.0, "AMD": 100.0}
+    # Net cap 1.6× equity: $150k long already → only $10k more long, but shorts are free.
+    pos, marks = {"MSFT": 375}, {"MSFT": 400.0, "AMD": 100.0}
     assert notional_room("buy", 100.0, "AMD", pos, marks, 100_000.0, TRADER_LIMITS) == 100
     assert notional_room("sell", 100.0, "AMD", pos, marks, 100_000.0, TRADER_LIMITS) > 100
     # The broker's net cap is tighter (0.5×): $45k of $100k → $5k room.
@@ -155,8 +156,8 @@ def test_limit_never_blocks_reducing_a_position(kill_dir):
 
 
 def test_limit_breaching_order_is_never_sent_on_the_wire(kill_dir):
-    # Short $70k NFLX on $100k equity: net room for $30k more short = 300 AMD.
-    t = seat(kill_dir, cash=170_000.0, NFLX=-100)
+    # Short $140k NFLX on $100k equity: net room (1.6×) for $20k more short = 200 AMD.
+    t = seat(kill_dir, cash=240_000.0, NFLX=-200)
     t._short_interest = {}
     fake = t.portfolio
     bot = TakerBot(t)                                    # (swaps in its own portfolio)
@@ -168,9 +169,9 @@ def test_limit_breaching_order_is_never_sent_on_the_wire(kill_dir):
     bot._send = fake_send
     bot._market = FakeMarket(AMD=(99.9, 100.1), NFLX=(699.9, 700.1))
     asyncio.run(bot._place_order(sell(qty=500)))
-    assert len(sent) == 1 and sent[0].quantity == 300   # cut to the net room
-    t.portfolio.positions["AMD"] = -300
-    t.portfolio.cash += 30_000
+    assert len(sent) == 1 and sent[0].quantity == 200   # cut to the net room
+    t.portfolio.positions["AMD"] = -200
+    t.portfolio.cash += 20_000
     t.clock.note(102)
     asyncio.run(bot._place_order(sell(qty=500)))
     assert len(sent) == 1                                # no room left: nothing sent

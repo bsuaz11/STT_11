@@ -80,7 +80,9 @@ class RiskLimits:
 
 
 TRADER_LIMITS = RiskLimits(
-    gross_leverage=1.5, net_leverage=1.0,
+    # Finale Dec 3: was 1.5 / 1.0. Carried inventory (~$300k long) sat over
+    # the net cap, so every buy was blocked.
+    gross_leverage=2.0, net_leverage=1.6,
     position_stop_pct=0.04, position_stop_min_usd=150.0, stop_cooldown_ticks=60.0,
     soft_stop_pct=0.03, hard_stop_pct=0.05)
 

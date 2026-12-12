@@ -1,0 +1,98 @@
+STT_11 finale report - Dec 3 2026, 13:10:15 to 16:00:00 CT, from our own seat logs
+
+1. UPTIME
+  trader_1: 114,839 records, longest silence 1.5 s, 1 connect event(s), no restarts
+  broker_1: 90,906 records, longest silence 1.0 s, 5 connect event(s), no restarts
+
+2. RISK LAYER (trader_1)
+  13:55:58.852  kill=-  cooldown=['NVDA']
+  14:05:31.261  kill=-  cooldown=-
+  14:06:49.791  kill=['reject_storm']  cooldown=-
+  14:08:19.123  kill=-  cooldown=-
+  14:10:01.223  kill=['reject_storm']  cooldown=-
+  14:11:47.322  kill=-  cooldown=-
+  14:47:31.647  kill=-  cooldown=['NVDA']
+  15:43:41.423  kill=-  cooldown=-
+  session soft/hard stop ticks: 0; liquidations: 0
+  broker_1: 97 venue-minutes with a position-stop cool-down, no session stop on any venue
+
+3. FUTURES: 0 ARENA10 signals, orders, quotes or fills (flat by design)
+
+   SCHEDULED PRINTS, by venue (each venue ran its own calendar and its own prices)
+  13:29:56  Group 8       Earnings: AAPL moving -7.3%
+  13:29:59  primary       Earnings: AAPL moving +8.2%
+  13:30:52  2026Autumn 3  Earnings: AAPL moving +9.6%
+  13:31:16  STT_11        Earnings: AAPL moving +6.3%
+  13:35:57  3-sigma       Earnings: AAPL moving -5.2%
+  14:03:53  Group 8       Econ Print: market-wide moving -2.7%
+  14:05:15  2026Autumn 3  Econ Print: market-wide moving -2.5%
+  14:08:29  STT_11        Econ Print: market-wide moving +2.8%
+  14:16:35  primary       Econ Print: market-wide moving +3.3%
+  14:26:33  3-sigma       Econ Print: market-wide moving +3.9%
+  14:31:33  Group 8       Earnings: TSLA moving +6.8%
+  14:33:09  2026Autumn 3  Earnings: TSLA moving +5.9%
+  14:37:36  STT_11        Earnings: TSLA moving +5.9%
+  14:56:59  primary       Earnings: TSLA moving +8.4%
+  15:06:08  3-sigma       Earnings: TSLA moving +9.7%
+  15:52:15  Group 8       Earnings: NVDA moving +6.8%
+  15:56:28  2026Autumn 3  Earnings: NVDA moving +5.5%
+
+4. ORDERS (trader_1)
+  proposed 36,453; sent 1,189; dropped for no route 35,256; rejected 142 ({'PRICE_BAND': 141, 'INSUFFICIENT_CASH': 1}); fills 379
+    dropped: 16,245  position_stop sell NVDA
+    dropped: 14,618  flash buy TSLA
+    dropped:  4,393  signal sell AAPL
+  10-minute windows: sent / dropped / tell calls / headlines
+    13:10    114      0    677    5
+    13:20    166      0    756   14
+    13:30    254    718    702   11
+    13:40    119   1722    786   12
+    13:50    153   1699    778   11
+    14:00    278   1320    831   10
+    14:10     85   1794    764   11
+    14:20      0   2723    926   13
+    14:30      0   2519    920   10
+    14:40      0   2584    930   12
+    14:50      5   2419    899   12
+    15:00     11   2217    901    9
+    15:10      3   2705   1005   11
+    15:20      0   3122   1084   13
+    15:30      0   3072   1016   13
+    15:40      1   3701   1157   14
+    15:50      0   2941   1043   12
+  gate clamped a price into the LULD band 8,767 times
+  broker_1 sent 8,331 position-stop IOCs (the same stops re-sent until filled); 3,203 of its messages were rate-limited
+
+5. DESK TELLS
+  seen 19,013; called 15,175
+  entries traded: 231, every one in the called direction; by 10 minutes: 13:10 81, 13:20 39, 13:30 27, 13:40 28, 13:50 26, 14:00 21, 14:10 7, 15:00 1, 15:10 1
+  tells orders sent in all (entries plus exits and re-sent exits): 753
+  desk's large prints against our broker 3-8 s after a call, in the called direction: 210/311 (68%); following the tell's side instead: 170/311 (55%)
+  closed round trips 26: 4/26 (15%) made money after fees, total $-165; 25 positions still open at the end
+
+6. NEWS
+  headlines 193; scored directional 144, neutral 49
+  directional headlines with a net order within 60 s: 35/144 (24%)
+  net order side agrees with our score: 35/35 (100%)
+  neutral headlines with any order in the stock: 2/49 (4%)
+  score vs the venue's price 120 s later, student venues: 47/59 (80%)
+  before 14:13: directional 46, traded 31
+  after 14:13: directional 98, traded 4
+
+7. P&L
+  trader_1 fills marked to each venue's price, after fees: total $-1,536  {'2026Autumn 3': 979.9, 'STT_11': 141.77, 'primary': -430.64, '3-sigma': -2031.03, 'Group 8': -195.56}
+    by role: {'news': -521.14, 'other': -18.25, 'position_stop': -56.12, 'probe': -43.31, 'signal': 1262.51, 'tells': -2159.25}
+  broker_1 fills (11,331, 94% maker): total $2,293  {'2026Autumn 3': 2614.9, 'STT_11': -1797.93, '3-sigma': 697.85, 'Group 8': 777.99}
+  trader_1 official net worth (primary board): 211,195 -> 216,041 (+2.29%), max drawdown -2,797 (-1.29%)
+  broker_1 on STT_11: equity 133,860 -> 136,975 (+3,115), max drawdown -2,557
+  broker_1 on 2026Autumn 3: equity 166,536 -> 167,782 (+1,246), max drawdown -3,655
+  broker_1 on 3-sigma: equity 147,331 -> 152,527 (+5,196), max drawdown -1,994
+  broker_1 on Group 8: equity 127,902 -> 127,997 (+95), max drawdown -5,178
+  broker_1 on primary: equity 426,764 -> 453,277 (+26,513), max drawdown -8,354
+  broker_1 all venues: 1,002,394 -> 1,038,558 (+3.61%), max drawdown -8,307
+  trader_1 internal session P&L at the close: +32,920  (NOT a result: see below)
+  It values every venue's shares at the primary's price. Prices at the close, by venue:
+    AAPL: STT_11 225.99, 2026Autumn 3 215.65, Group 8 190.84, 3-sigma 205.08, primary 285.92
+    NVDA: STT_11 127.51, 2026Autumn 3 120.77, Group 8 128.78, 3-sigma 127.45, primary 122.00
+    TSLA: STT_11 315.69, 2026Autumn 3 301.23, Group 8 290.70, 3-sigma 328.35, primary 245.09
+    META: STT_11 539.28, 2026Autumn 3 537.84, Group 8 537.22, 3-sigma 569.59, primary 595.45

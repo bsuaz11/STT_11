@@ -16,6 +16,8 @@
 | Stale feed | no market data for 15 ticks | no leaderboard for 15 ticks | kill switch until data returns | Snapshots arrive every 0.5 s (also during halts) and the leaderboard every 2 s, so 15 ticks of silence means a dead link. |
 | **Manual kill** | `python scripts/kill_switch.py on [--flatten] [--seat ID]` | same | stop sending, optionally flatten | Writes `Phase2/state/KILL[.seat]`, which every seat polls each tick. `off` releases it. Automatic loss trips clear at the next session; a manual trip clears only when a human removes it. |
 
+**Change on Dec 3 (the finale).** Minutes before the open, the trader's caps were raised from 1.5× gross / 1.0× net to **2.0× / 1.6×**. The seat carried about $300k of stock from earlier blocks, which was already over the net cap, so every buy was blocked (`notional cap (room 0)` in the 12:50 log). The right fix is to flatten before the block; the postmortem ranks it. The other numbers in the table did not change.
+
 There is one kill switch per seat with several possible causes. While any cause is on, `check()` refuses new exposure. With `flatten`, only closing orders pass, one IOC per tick, largest position first, skipping halted symbols until they resume. Unlisted IPO allocations are valued at the offer price, and a tick on which any held position has no price at all is not judged (see the bug below).
 
 **Broker.** Quotes skew against inventory and reach a full half-spread at 100 shares, so a long book shades both quotes down. Width is the larger of 30 bps and 3× rolling volatility, ×2 after toxic fills (markout < −15 bps), ×3 for a new listing, capped at 300 bps. Quotes are pulled for 30 s after a SHOCK or print, and inventory is flattened before earnings.

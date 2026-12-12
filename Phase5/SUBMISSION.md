@@ -1,0 +1,16 @@
+# STT_11 — Submission statement
+
+**Team:** Brett Suazo, Hannah Kong, Megan Maloney
+
+**Repository:** https://github.com/bsuaz11/STT_11 (season tag: **[TO ADD]**)
+
+**Demo recording:** **[LINK TO ADD]**
+
+## Who did what
+
+**Brett Suazo** built and ran the trading system: the trader, broker and exchange bots in `team/`, the Phase 2 signal and backtests, the Phase 3 risk layer and stress tests, the Phase 4 profiling, decision log and CI, the Week 8 machine-learning model, and the Phase 5 finale bot (desk tells and news), and operated it on Dec 3. **Hannah Kong** wrote the Phase 0 capital allocation and the first trader handlers (IPO, events, mean reversion), the Phase 1 writeup, the session-recording pipeline into SQLite and Parquet, the homework 2 producer–consumer pipeline, and the homework 6–7 order-book and vectorisation work, and drafted the season postmortem. **Megan Maloney** wrote the message schemas and their validation and negative tests (homework 3), and the concurrency and blocking-call work in homework 2. All three of us analysed the season.
+
+## Repository checks
+
+- A clean clone passes `make install && make test && make sim` (414 passed, 7 skipped); test and sim need no network.
+- No `.env` file and no team token in the history of any branch.
