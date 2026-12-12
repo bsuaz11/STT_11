@@ -1,0 +1,70 @@
+{
+ "source": "20261203_125605",
+ "window": [
+  "13:10:15",
+  "16:00:00"
+ ],
+ "gap_trader_1": 1.47,
+ "gap_broker_1": 1.03,
+ "arena10": 0,
+ "sent": 1189,
+ "dropped": 35256,
+ "rejects": 142,
+ "fills": 379,
+ "tells_seen": 19013,
+ "tells_called": 15175,
+ "tell_entries": 231,
+ "tell_hit": [
+  210,
+  311
+ ],
+ "tell_follow": [
+  170,
+  311
+ ],
+ "trips": 26,
+ "trips_won": 4,
+ "trips_pnl": -164.98,
+ "news": 193,
+ "news_directional": 144,
+ "news_traded": 35,
+ "news_agree": 35,
+ "news_neutral": 49,
+ "news_neutral_traded": 2,
+ "news_move": [
+  47,
+  59
+ ],
+ "trader_pnl": {
+  "2026Autumn 3": 979.9,
+  "STT_11": 141.77,
+  "primary": -430.64,
+  "3-sigma": -2031.03,
+  "Group 8": -195.56
+ },
+ "trader_by_role": {
+  "news": -521.14,
+  "other": -18.25,
+  "position_stop": -56.12,
+  "probe": -43.31,
+  "signal": 1262.51,
+  "tells": -2159.25
+ },
+ "broker_pnl": {
+  "2026Autumn 3": 2614.9,
+  "STT_11": -1797.93,
+  "3-sigma": 697.85,
+  "Group 8": 777.99
+ },
+ "board": [
+  211194.54,
+  216040.84
+ ],
+ "board_dd": -2797.49,
+ "broker_equity": [
+  1002393.7,
+  1038557.5
+ ],
+ "broker_dd": -8307.45,
+ "seconds": 10185
+}

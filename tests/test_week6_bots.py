@@ -17,6 +17,7 @@ from shared.messages import Signal  # noqa: E402
 
 from Phase2.event_gap import EventGapSignal, GapParams  # noqa: E402
 from team.common import HaltTracker, TickClock  # noqa: E402
+from team.risk import TRADER_LIMITS  # noqa: E402
 from team.trader import MyTrader  # noqa: E402
 
 @pytest.fixture(autouse=True)
@@ -185,7 +186,7 @@ def test_gross_leverage_caps_a_large_short():
     t, m = seat(), FakeMarket(NFLX=(719.0, 721.0))
     t.on_book("NFLX", 720.0)
     order = t.gate(sell("NFLX", 400, 719.0), m, FakePortfolio())
-    assert order.quantity * 720 <= 150_000
+    assert order.quantity * 720 <= TRADER_LIMITS.gross_leverage * 100_000
 
 
 def test_limit_price_is_clamped_inside_the_luld_band():
