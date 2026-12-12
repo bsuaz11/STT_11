@@ -7,7 +7,7 @@
 |---|---|---|
 | 1. pytest suite | done | [tests/test_hw_finale_suite.py](../tests/test_hw_finale_suite.py) |
 | 2. Kill switch | done | [team/trader.py](../team/trader.py) `_decide()`, [team/risk.py](../team/risk.py), [tests/test_hw_kill_switch.py](../tests/test_hw_kill_switch.py) |
-| 3. CI | to do | |
+| 3. CI | done | [.github/workflows/checks.yml](../.github/workflows/checks.yml), [green run](https://github.com/bsuaz11/STT_11/actions/runs/49013356085) |
 | 4. Integrated offline run | to do | |
 | 5. Run-book | to do | |
 | 6. Git flow | to do | |
@@ -63,3 +63,29 @@ The trip latches. Recovering P&L does not release it; only the next `SESSION_OPE
 - **End to end in the simulator.** The finale bot runs with a −$100 limit and a role that round-trips AAPL every tick. The stop trips at tick 78 at −$101.78. At tick 79 the bot sells the 5 shares it still holds, then sends nothing for the last 321 ticks.
 
 **Proof the tests constrain behaviour.** With the guard's two early returns disabled, 4 tests fail: flatten-then-silent (gap and bleed), only-next-session-rearms, and the simulator run.
+
+---
+
+## 3. CI
+
+[.github/workflows/checks.yml](../.github/workflows/checks.yml) runs on every push and pull request (GitHub Actions, Ubuntu, Python 3.11):
+
+```yaml
+- run: pip install -r requirements.txt pytest-cov
+- run: PYTHONPATH=engine:. python -m pytest tests/ -q --cov=team --cov-fail-under=70   # make test + coverage floor
+- run: PYTHONPATH=engine:. python -m sim.session                                       # make sim: offline end-to-end smoke
+```
+
+It also checks that every bot module imports, including `team.sim_adapter`. `make sim` and `python -m sim.session` run the same entry point (`sim.session.main`). The finale bot itself runs in the simulator inside the pytest step: the integration, determinism and kill-switch simulator tests.
+
+**Green run:** <https://github.com/bsuaz11/STT_11/actions/runs/49013356085> (commit `f281949`, 59 s)
+
+| | |
+|---|---|
+| Tests | 466 passed, 7 skipped |
+| **Coverage, `team/`** | **81.69%** (floor 70%) |
+| Smoke | `sim.session` ran 3,600 ticks offline and printed its leaderboard |
+
+CI shows one more skip than a laptop does: the week-0 smoke check needs a team token from `.env`, which is never committed.
+
+![Green CI run](ci_green.png)
