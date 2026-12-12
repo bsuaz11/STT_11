@@ -242,6 +242,12 @@ STATE_MAX_AGE_TICKS = 3600    # older than a block: it belongs to another sessio
 STAND_DOWN_BOARDS = 3         # consecutive mismatching leaderboards (~2 s apart)
 
 
+def _good_px(x: float | None) -> float | None:
+    """x if it is a usable price, else None. A NaN is truthy in Python, so
+    `if bid:` alone lets a NaN quote through to an order price."""
+    return x if x is not None and math.isfinite(x) and x > 0 else None
+
+
 class RoundTrip:
     """Buy a few shares, hold them briefly, sell them back."""
 
@@ -1231,8 +1237,8 @@ class MyTrader(Trader):
     def _mark(self, sym: str, market: MarketData) -> float:
         """Venue mark, else the mid, else (an IPO allocation before it lists)
         the offer price, else what we paid. 0.0 only if nothing is known."""
-        return (self._ref.get(sym) or market.mid_price(sym) or self._offer.get(sym)
-                or self.risk.book.entry(sym) or 0.0)
+        return (_good_px(self._ref.get(sym)) or _good_px(market.mid_price(sym))
+                or self._offer.get(sym) or self.risk.book.entry(sym) or 0.0)
 
     def _equity(self, market: MarketData, portfolio: Portfolio) -> float:
         """Net worth at the venue mark — what the maintenance check uses."""
@@ -1263,8 +1269,8 @@ class MyTrader(Trader):
         qty = portfolio.positions.get(sym, 0)
         if not qty or self.halts.is_halted(sym) or self._is_pending(sym):
             return None
-        bid, ask = market.best_bid(sym), market.best_ask(sym)
-        mark = self._ref.get(sym)                 # after a gap the touch can be stale:
+        bid, ask = _good_px(market.best_bid(sym)), _good_px(market.best_ask(sym))
+        mark = _good_px(self._ref.get(sym))       # after a gap the touch can be stale:
         if qty > 0 and bid:                       # price off the worse of the two
             side, px = "sell", round(min(bid, mark or bid) * (1 - SLIP_BPS / 1e4), 2)
         elif qty < 0 and ask:
@@ -1328,6 +1334,10 @@ class MyTrader(Trader):
             return self._blocked(sig, "auction: IOCs are refused")
         if self.halts.is_halted(sym):
             return self._blocked(sig, "symbol halted")
+        if _good_px(px) is None:                  # NaN / zero / negative: never send it
+            if sig is self._closing_sig:
+                self._closing_sig = None
+            return self._blocked(sig, f"bad price {px!r}")
         closing = sig is self._closing_sig
         self._closing_sig = None
         marks = self._marks(market, portfolio)
