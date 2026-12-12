@@ -27,7 +27,8 @@ pre { background: #f4f4f4; padding: 6px; } pre code { font-size: .85em; }
 blockquote { margin: .5em 0; padding: .1em .9em; border-left: 3px solid #4a78b5; background: #f3f7fc; }
 """
 DOCS = {"POSTMORTEM": ("9.3pt", "0.6in 0.65in"), "SUBMISSION": ("11pt", "0.9in"),
-        "DEMO_SCRIPT": ("10.5pt", "0.75in"), "BRETT_SCRIPT": ("11.5pt", "0.75in")}
+        "demo/RECORDING": ("10.5pt", "0.7in"), "demo/VOICEOVER_BRETT": ("12pt", "0.75in"),
+        "demo/VOICEOVER_MEGAN": ("12pt", "0.75in")}
 
 
 def main() -> None:
@@ -36,7 +37,7 @@ def main() -> None:
         body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
         css = CSS % {"size": size, "margin": margin}
         with tempfile.TemporaryDirectory() as tmp:
-            page = pathlib.Path(tmp) / f"{name}.html"
+            page = pathlib.Path(tmp) / f"{pathlib.Path(name).name}.html"
             page.write_text(f"<!doctype html><meta charset=utf-8><title>STT_11 {name}</title><style>{css}</style>{body}")
             subprocess.run([CHROME, "--headless", "--disable-gpu", "--no-pdf-header-footer",
                             f"--user-data-dir={tmp}/profile", f"--print-to-pdf={HERE / (name + '.pdf')}",

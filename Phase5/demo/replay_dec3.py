@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Phase 5 — replay the Dec 3 tape to our trader, and wait for it first.
 
-    python Phase5/replay_dec3.py [TAPE] [--speed 3] [--port 8798]
+    python Phase5/demo/replay_dec3.py [TAPE] [--speed 3] [--port 8798]
 
 Serves the recorded Dec 3 market (the primary venue, 13:10-14:26 CT) as a
 local exchange through scripts/replay_session.py, but holds the first message
@@ -20,7 +20,7 @@ import pathlib
 import sys
 import tempfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import replay_session
