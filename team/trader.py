@@ -431,19 +431,17 @@ class MyTrader(Trader):
     def _decide(self, market: MarketData, portfolio: Portfolio) -> tuple[Signal | None, str]:
         """(order or None, what produced it — or why nothing could)."""
         self._cash = portfolio.cash
-        if self.tells is not None and self.tells.pending():
-            self.flush_tells()
-        for sym in self.halts.expired():
+        for sym in self.halts.expired():          # state only: the flatten must know halts
             self._on_resumed(sym)
         if self._in_auction or self._liquidated or self._stood_down:
             return None, ("auction" if self._in_auction else
                           "liquidated" if self._liquidated else "stood_down")
-        for sym in market.symbols():
-            if sym not in self._open_mid:
-                mid = market.mid_price(sym)
-                if mid:
-                    self._open_mid[sym] = mid
 
+        # ── The guard: before any signal logic ──────────────────────────
+        # Daily-loss stop (session hard stop) -> kill switch with flatten:
+        # one closing IOC a tick, largest position first, then None for the
+        # rest of the session (the trip latches until the next SESSION_OPEN).
+        # Position-per-symbol and gross/net notional caps run in gate().
         equity = self._equity_now = self._equity(market, portfolio)
         decision = self.risk.update(self.clock.now(), equity, portfolio.positions,
                                     self._marks(market, portfolio))
@@ -451,6 +449,14 @@ class MyTrader(Trader):
             return self._reduce_largest(market, portfolio, "KILL SWITCH flatten"), "kill_flatten"
         if decision.kill:                         # kill switch: send nothing new
             return None, "kill"
+
+        if self.tells is not None and self.tells.pending():
+            self.flush_tells()
+        for sym in market.symbols():
+            if sym not in self._open_mid:
+                mid = market.mid_price(sym)
+                if mid:
+                    self._open_mid[sym] = mid
         for sym in decision.flatten:              # per-position stop
             sig = self._close(sym, market, portfolio, "POSITION STOP")
             if sig is not None:
