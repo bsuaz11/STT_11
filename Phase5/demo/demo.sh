@@ -86,9 +86,9 @@ case "$1" in
     else python scripts/kill_switch.py on --flatten --seat "$SEAT"; fi ;;
   release) python scripts/kill_switch.py off --seat "$SEAT" ;;
   dec3)
-    [ -f "$DEC3" ] || { echo "no Dec 3 log at $DEC3"; exit 1; }
+    [ -f "$DEC3" ] || [ -f "$DEC3.gz" ] || { echo "no Dec 3 log at $DEC3"; exit 1; }
     clear; echo "Dec 3, trader_1's own log:"
-    grep -E "^14:06:4[6-9]|^14:08:18.*released" "$DEC3" | grep -vE "EVENTGAP|Route:|STATS" \
+    { [ -f "$DEC3" ] && cat "$DEC3" || gzip -dc "$DEC3.gz"; } | grep -E "^14:06:4[6-9]|^14:08:18.*released" | grep -vE "EVENTGAP|Route:|STATS" \
       | grep -E " exit |Gate: |Order: IOC|REJECT|KILL|released" | tail -12 | cut -c1-165
     echo; sed -n '/10-minute windows/,/15:50/p' Phase5/results/finale_dec3.txt | cut -c1-150 ;;
   models)

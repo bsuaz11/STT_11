@@ -1,30 +1,46 @@
 # Voiceover: Brett, the trader (clips 1–4, about 3½ minutes)
 
-*Italic lines say what is on screen when you say the next part.*
+*Italic lines say which piece of the edited clip is playing, and what is on screen when you say the next part. Each piece's length is roughly how long the words take to say at an easy pace. If you run long, hold the last frame of the piece a little longer.*
 
 ## Clip 1. The trader on the real Dec 3 market (~1:15)
 
+### Piece 1 (~45 s): start of recording to `TELL META … desk bought 1 (agree +1) -> buy 2 @ 588.19`
+
 *The screen opens: log at the top, monitor in the middle.*
 
-> We're STT_11. Our team ran two bots, a trader and a broker. I'll show the trader, and Megan will show the broker. Here our real trader is connected to a replay of the December 3rd finale market. The top pane is its log, and the middle is a monitor built from the decision log it writes.
+> Hi this is Brett, our team was STT_11. We ran two bots, a trader and a broker. I'll show the trader, and Megan will show the broker. Here our real trader is connected to a replay of the December 3rd finale market. The top pane is its log, and the middle is a monitor built from the decision log it writes.
 
-*The "Connected" line, then the first TELL lines.*
+*The first TELL lines: `TELL AAPL on primary: desk bought 1 (agree -1) -> sell 5`. Add a freeze frame here if you need the time.*
 
-> It connects, and the session opens. Before the house trading desk works a big order, it makes a tiny trade, which we call a tell. Our model reads the tell's size, and whether it's on the same side as the desk's previous small trade. This line says the desk bought one share, the opposite way to last time, so the model calls a sale, and the bot sells five a tenth of a tick later.
+> One way that our bot trades, is before the house trading desk works a big order, it makes a tiny trade, which we call a tell. Our model reads the tell's size, and whether it's on the same side as the desk's last small trade. You can see this occuring throughout the decision log for various tickers. In this clip you can see that the tell indicates the size of the desk's order, whether the side agrees or disagrees with the desk's last trade, and +1 or -1, whether to follow or fade the trade. The bot then places a corresponding IOC order. 
 
-*The Tesla headline, then Alphabet and NVIDIA.*
+### Piece 2 (~10 s): `TELL TSLA … buy 6 @ 227.77` to `TELL AMD … sell 9 @ 160.78`
 
-> The finale also had live news. "Tesla doubles flagship device capacity on strong demand" scores plus 0.67, so the bot buys straight away. "Alphabet raises prices again as unit sales slump" scores negative, so it sells. "NVIDIA ad platform available in nine more languages" scores zero, so it doesn't trade.
+*The Tesla headline, the two red stale-feed lines, then `buy 26`.*
 
-*The red stale-feed line, if it's in your cut.*
+> Live news too. "Tesla doubles device capacity" scores plus 0.67, so it buys. The red lines are a guard: data paused, trading stopped, then resumed.
 
-> That red line is a risk guard: when market data stops, trading stops until it comes back.
+### Piece 3 (~10 s): `TELL META … buy 2 @ 590.48` to `TELL MSFT … sell 4 @ 368.72`
+
+*The Alphabet headline, then `sell 18`.*
+
+> "Alphabet raises prices as unit sales slump" scores negative, so it sells within a fraction of a second.
+
+### Piece 4 (~5 s): `TELL NFLX … sell 1 @ 846.00` to `TELL GOOGL … sell 8 @ 181.62`
+
+*`NEWS NVDA: not trading`.*
+
+> NVIDIA's ad platform in nine more languages scores zero, so no trade.
 
 ## Clip 2. Orders filling, and the kill switch (~1:00)
 
-*The local run starts.*
+### Piece 1 (~12 s): start of recording, until `Connected to ws://127.0.0.1:8799` is showing
 
-> A replay ignores our orders, so here's the same trader on a local copy of the course exchange, where a script plays the house desk and sends two headlines.
+*The screen opens.*
+
+> A replay ignores our orders, so here's the same trader on a local copy of the course exchange. A script plays the house desk and sends two headlines.
+
+### Piece 2 (~30 s): 2 s before `TELL AAPL … desk bought 1 (agree +1) -> buy 6`, to 10 s after `NEWS fill on primary: buy 27 AAPL`
 
 *The TELL line, the fill, then the TELL exit.*
 
@@ -32,27 +48,39 @@
 
 *The two NEWS lines.*
 
-> A new chief financial officer scores zero: no trade. "Beats estimates and raises guidance" scores plus one, so it buys 27 shares within a millisecond.
+> A new finance chief scores zero, so no trade. "Beats estimates and raises guidance" scores plus one, so it buys 27 shares, one millisecond after the headline.
 
 *Point at the monitor.*
 
-> The monitor shows equity, P&L, positions, the risk state, and the last minute's orders, fills and rejects.
+> The monitor shows equity, P&L, positions, and the risk state.
 
-*Type kill; the red KILL lines appear. Then release.*
+### Piece 3 (~7 s): typing `kill`, to 3 s after `KILL SWITCH flatten AAPL: ended the news trade`
 
-> Now I trip the kill switch by hand. Within a tick the bot sells its whole Apple position and blocks every new order, and the monitor shows "KILL: manual, flatten". Releasing it puts the bot back to normal.
+*The red KILL lines.*
+
+> I trip the kill switch by hand. Within a tick, the bot sells all its Apple and blocks new orders.
+
+### Piece 4 (~5 s): typing `release`, to 2 s after `KILL SWITCH released [manual]`
+
+*The yellow released line.*
+
+> Releasing it puts the bot back to normal.
 
 ## Clip 3. A guard firing for real on Dec 3 (~0:45)
 
-*The Dec 3 log lines.*
+### One piece: the full output on screen, until you finish talking
+
+*The Dec 3 log lines at the top.*
 
 > This guard fired by itself in the finale. At 2:06 the bot tries to sell Netflix at 730. Our price gate moves it to 814, and the venue rejects it. After 29 rejects in 30 ticks, the reject-storm guard shuts the trader off, and it comes back 90 seconds later.
 
-*The table of ten-minute windows.*
+*The table of ten-minute windows below.*
 
-> The cause was our bug. Each of the five venues had its own prices, but our code kept one price per stock. At 2:13 one order that no venue could fill got stuck at the front of the queue, so the orders sent drop to almost zero. Every row from then on is orders we wanted but never sent.
+> The cause was our bug. Each of the five venues had its own prices, but our code kept one price per stock. At 2:13 one order that no venue could fill got stuck at the front of the queue, so orders sent drop to almost zero. Every row after that is orders we wanted but never sent.
 
 ## Clip 4. The tell and news models (~0:30)
+
+### One piece: from the tell table and `OUT-OF-SAMPLE` block on screen, to about 15 s after the news table appears
 
 *The learned table, then the out-of-sample block.*
 
@@ -60,4 +88,4 @@
 
 *The news table.*
 
-> On the 1,000 practice headlines the news scorer is right on every directional headline and trades none of the neutral ones. That's partly because we tuned it on this set; before tuning it was 93 percent. Megan, over to you.
+> On the 1,000 practice headlines the news scorer gets every directional headline right and trades none of the neutral ones. That's partly because we tuned it on this set; before tuning it was 93 percent. Megan, over to you.

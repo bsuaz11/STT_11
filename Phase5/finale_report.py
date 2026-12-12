@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import bisect
 import collections
+import gzip
 import itertools
 import json
 import pathlib
 import sys
-from typing import Any
+from typing import IO, Any
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT = HERE / "logs" / "20261203_125605"
@@ -36,10 +37,22 @@ NEWS_WINDOW = 60.0      # seconds after a headline, about the graded window
 Row = dict[str, Any]
 
 
+def open_text(path: pathlib.Path) -> IO[str]:
+    """A seat log, or its gzipped copy (the repo keeps only the .gz)."""
+    if path.exists():
+        return path.open(errors="replace")
+    return gzip.open(path.with_name(path.name + ".gz"), "rt", errors="replace")
+
+
+def read_text(path: pathlib.Path) -> str:
+    with open_text(path) as fh:
+        return fh.read()
+
+
 def load(path: pathlib.Path) -> list[Row]:
     """Every record of a decision log, in order."""
     rows = []
-    with path.open() as fh:
+    with open_text(path) as fh:
         for line in fh:
             try:
                 rows.append(json.loads(line))
@@ -191,7 +204,7 @@ def main(folder: pathlib.Path) -> None:
     calls = [t for t in tells if t["call"]]
     say(f"  seen {len(tells):,}; called {len(calls):,}")
     # The text log's "TELL ... desk bought/sold" lines are the entries.
-    entries = [ln for ln in (folder / "stt_11_trader_1.log").read_text(errors="replace").splitlines()
+    entries = [ln for ln in read_text(folder / "stt_11_trader_1.log").splitlines()
                if " TELL " in ln and " on " in ln and "desk " in ln and OPEN <= ln[:8] <= CLOSE]
     by_min = collections.Counter(ln[:4] + "0" for ln in entries)
     say(f"  entries traded: {len(entries)}, every one in the called direction; by 10 minutes: "

@@ -1,0 +1,146 @@
+{
+ "tape_trades": 31,
+ "log_fills_primary": 31,
+ "news": [
+  {
+   "time": "13:16:26",
+   "symbol": "TSLA",
+   "headline": "Tesla doubles flagship device capacity on strong demand",
+   "score": 0.667,
+   "sent": 2,
+   "tape": 2,
+   "move": 0.02483926886533694,
+   "scored_way": true
+  },
+  {
+   "time": "13:20:39",
+   "symbol": "GOOGL",
+   "headline": "Alphabet raises prices again as unit sales slump",
+   "score": -0.333,
+   "sent": -1,
+   "tape": -1,
+   "move": 0.007540173512696979,
+   "scored_way": false
+  },
+  {
+   "time": "13:24:36",
+   "symbol": "NVDA",
+   "headline": "NVIDIA ad platform available in 9 more languages",
+   "score": 0.0,
+   "sent": 0,
+   "tape": 0,
+   "move": 0.00269328263624824,
+   "scored_way": null
+  },
+  {
+   "time": "13:26:50",
+   "symbol": "AMZN",
+   "headline": "Amazon beats Q3 estimates as revenue jumps 14.7%",
+   "score": 1.0,
+   "sent": 3,
+   "tape": 3,
+   "move": 0.009229057624718706,
+   "scored_way": true
+  },
+  {
+   "time": "13:36:05",
+   "symbol": "AMZN",
+   "headline": "Amazon restores full production ahead of schedule",
+   "score": 1.0,
+   "sent": 3,
+   "tape": 3,
+   "move": 0.03738365162697499,
+   "scored_way": true
+  },
+  {
+   "time": "13:38:40",
+   "symbol": "GOOGL",
+   "headline": "GOOGL earnings fall by half on weak sales",
+   "score": -0.667,
+   "sent": -3,
+   "tape": -3,
+   "move": -0.016630473624893338,
+   "scored_way": true
+  },
+  {
+   "time": "13:44:12",
+   "symbol": "META",
+   "headline": "META earnings fall by half on weak sales",
+   "score": -0.667,
+   "sent": -1,
+   "tape": -1,
+   "move": -0.019080804442694776,
+   "scored_way": true
+  },
+  {
+   "time": "13:47:15",
+   "symbol": "AAPL",
+   "headline": "AAPL gross margin contracts 176 bps, below forecasts",
+   "score": -1.0,
+   "sent": -2,
+   "tape": -2,
+   "move": 0.019067909454061338,
+   "scored_way": false
+  },
+  {
+   "time": "13:52:54",
+   "symbol": "MSFT",
+   "headline": "Microsoft dividend unchanged at $5.29; record date set",
+   "score": 0.0,
+   "sent": 0,
+   "tape": 0,
+   "move": 0.003449259224052481,
+   "scored_way": null
+  },
+  {
+   "time": "13:59:00",
+   "symbol": "META",
+   "headline": "Meta cash pile grows to $35.9 billion; raises payout",
+   "score": 0.333,
+   "sent": 0,
+   "tape": 0,
+   "move": 0.026768166877242594,
+   "scored_way": true
+  },
+  {
+   "time": "14:01:41",
+   "symbol": "AMZN",
+   "headline": "Amazon gains as Microsoft picks it for 2028 consumer app rollout",
+   "score": 0.333,
+   "sent": 1,
+   "tape": 1,
+   "move": 0.014427701186277675,
+   "scored_way": true
+  },
+  {
+   "time": "14:08:02",
+   "symbol": "TSLA",
+   "headline": "Tesla reports no material impact from Japan disruption",
+   "score": 1.0,
+   "sent": 2,
+   "tape": 2,
+   "move": 0.012398399141807959,
+   "scored_way": true
+  },
+  {
+   "time": "14:10:16",
+   "symbol": "GOOGL",
+   "headline": "Alphabet recalls streaming tier over safety concerns",
+   "score": -0.667,
+   "sent": 0,
+   "tape": 0,
+   "move": 0.015418128324091729,
+   "scored_way": false
+  },
+  {
+   "time": "14:21:48",
+   "symbol": "MSFT",
+   "headline": "Microsoft fails to win approval for flagship device in Japan",
+   "score": -0.333,
+   "sent": 0,
+   "tape": 0,
+   "move": -0.012903225806451757,
+   "scored_way": true
+  }
+ ]
+}

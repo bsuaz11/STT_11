@@ -1,0 +1,47 @@
+STT_11 trader_1 through the Dec 3 finale, primary venue recording 13:10:18-14:26:18 CT
+read with scripts/replay_session.py's loader: 55,131 messages, 35 scenario events
+
+Cross-check: the tape has 31 trades by stt_11_trader_1; its log has 31 fills on the primary.
+
+1. NEWS on the primary: our score, what we sent, and the primary's mid 120 s later
+   time      sym    score  news orders sent  our fills on tape  mid move  scored way?
+   13:16:26  TSLA   +0.67        +2              +2          +2.48%   yes   Tesla doubles flagship device capacity on stro
+   13:20:39  GOOGL  -0.33        -1              -1          +0.75%   no   Alphabet raises prices again as unit sales slu
+   13:24:36  NVDA   +0.00        +0              +0          +0.27%   -   NVIDIA ad platform available in 9 more languag
+   13:26:50  AMZN   +1.00        +3              +3          +0.92%   yes   Amazon beats Q3 estimates as revenue jumps 14.
+   13:36:05  AMZN   +1.00        +3              +3          +3.74%   yes   Amazon restores full production ahead of sched
+   13:38:40  GOOGL  -0.67        -3              -3          -1.66%   yes   GOOGL earnings fall by half on weak sales
+   13:44:12  META   -0.67        -1              -1          -1.91%   yes   META earnings fall by half on weak sales
+   13:47:15  AAPL   -1.00        -2              -2          +1.91%   no   AAPL gross margin contracts 176 bps, below for
+   13:52:54  MSFT   +0.00        +0              +0          +0.34%   -   Microsoft dividend unchanged at $5.29; record 
+   13:59:00  META   +0.33        +0              +0          +2.68%   yes   Meta cash pile grows to $35.9 billion; raises 
+   14:01:41  AMZN   +0.33        +1              +1          +1.44%   yes   Amazon gains as Microsoft picks it for 2028 co
+   14:08:02  TSLA   +1.00        +2              +2          +1.24%   yes   Tesla reports no material impact from Japan di
+   14:10:16  GOOGL  -0.67        +0              +0          +1.54%   no   Alphabet recalls streaming tier over safety co
+   14:21:48  MSFT   -0.33        +0              +0          -1.29%   yes   Microsoft fails to win approval for flagship d
+   directional headlines 12: the primary moved the scored way 9 times; we sent an order 9 times, on the scored side 9 times
+
+2. SCHEDULED PRINTS on the primary
+   13:29:58  Earnings: AAPL moving +8.2%
+     our proposals from 30 s before to 120 s after, by role and side: {('signal', 'buy'): 13}
+     orders sent: 13; our fills on the recorded primary: 0
+   14:16:34  Econ Print: market-wide moving +3.3%
+     our proposals from 30 s before to 120 s after, by role and side: {('flash', 'buy'): 565}
+     orders sent: 0; our fills on the recorded primary: 0
+
+3. FLASHES on the primary
+   13:22:08  Flash: META +1.34%, reverting over 3 ticks: flash proposals in META after it: 1 (last 13:22:08); orders sent in META within 10 s: 1
+   13:43:56  Flash: ORCA +1.16%, reverting over 3 ticks: flash proposals in ORCA after it: 1 (last 13:43:57); orders sent in ORCA within 10 s: 1
+   14:13:01  Flash: TSLA -1.09%, reverting over 3 ticks: flash proposals in TSLA after it: 3,393 (last 14:26:18); orders sent in TSLA within 10 s: 0
+
+4. HALTS on the primary: orders we sent into a halted symbol there
+   AMD 13:10:54-13:15:54: 0
+   AMD 13:17:07-13:22:07: 0
+   AAPL 13:30:10-13:35:10: 0
+   AMD 14:17:49-14:22:49: 0
+   INTC 14:17:56-14:22:56: 0
+   total 0; SYMBOL_HALTED rejects all block: 0
+
+5. DESK TELLS on the primary
+   house_desk prints on the tape: 2,880; small prints our model judged: 972; called: 745; tell fills on the primary: 3
+   (the primary charged takers 400 bps, so a tell entry there was one share; the tell trades ran on the student venues)
