@@ -1,41 +1,65 @@
-# Voiceover: Megan (clips 4–7, about 2¼ minutes)
+# Voiceover: Megan, the broker (clips 5–8, about 3¼ minutes)
 
 *Italic lines say what is on screen when you say the next part.*
 
-## Clip 4. How Dec 3 went
+## Clip 5. The broker quoting, filling, and its guards (~1:45)
 
-*The top lines: uptime and futures.*
+*The screen opens; the "Connected" and "Venue fees" lines.*
 
-> This is our summary of the finale, built from the bot's own logs. Both bots stayed connected for the whole three hours, with no restarts and no liquidation. We stayed flat in the ARENA-10 futures on purpose: zero orders, so there was never a margin call.
+> This is our second bot, the broker. It's a market maker: it keeps a buy price and a sell price in every stock, and earns the gap between them when other people trade with it. It's running on a local copy of the course exchange, where a script sends it order flow. First it reads the venue's fees: takers pay 15 basis points and makers earn 10, so it never quotes a half-spread narrower than 10.
 
-*The table of ten-minute windows.*
+*The Quoted AAPL lines and the green Fill lines.*
 
-> Each row is ten minutes: orders sent, orders dropped, tells our model called, and headlines. For the first hour the bot trades normally. Then at 2:13 one order gets stuck. No venue could fill it, and it never expired. The bot sends one order at a time, and this one ranked above tells and news, so it blocked everything behind it. Sent drops to almost zero and dropped climbs into the thousands. 229 of our 231 tell trades came before 2:13.
+> Each "Quoted" line is a decision: the buy and sell price it posts around its estimate of the stock's value, at least 30 basis points wide. Each green line is a fill, and nearly all of them are people trading against our resting quotes.
+
+*The red POSITION STOP NFLX line.*
+
+> Here's a risk guard. Netflix fell more than 2 percent against the shares we held, so the position stop fires: it stops quoting Netflix for a minute and tries to sell.
+
+*The AAPL fills, then the yellow Toxic and Widening lines.*
+
+> Now the script's house desk starts selling Apple just before the price drops, like a desk that knows the news. Five seconds after every fill the broker checks whether the price moved against it. After six fills the desk's trades average more than 15 basis points against us, so the broker flags it as toxic and doubles its Apple spread for 30 seconds.
+
+*Point at the monitor.*
+
+> The monitor shows the broker's equity, session P&L, and every position. As it builds up Apple, it shifts both prices down so it's more likely to sell than buy.
+
+*Type kill; the red KILL lines appear. Then release.*
+
+> And the kill switch: within a tick the broker pulls every quote. Releasing it starts quoting again.
+
+## Clip 6. What the broker did on Dec 3 (~0:50)
+
+*The fees section.*
+
+> This is the broker in the finale, from its own log. Each venue set its own fees. The main venue made market makers pay 100 basis points, so the broker didn't quote there at all. It quoted on the four student venues.
+
+*Fills and toxic flow.*
+
+> It got 11,331 fills, 94 percent as the maker. It flagged the house desk as toxic within the first minute, and widened a stock's spread 410 times after a desk fill.
+
+*Risk guards.*
+
+> It had 83 position stops. The weak spot: a stop re-sent its sell order until it filled, over 8,000 times, which used up our message limit.
+
+*P&L.*
+
+> Its trading made 2,293 dollars after fees. Its accounts rose 3.6 percent, but most of that was on the main venue, where it never traded: stock it already held, rising.
+
+## Clip 7. Dec 3 for the team (~0:25)
+
+*The uptime and futures lines.*
+
+> Across the whole team, both bots stayed connected for the full three hours, with no restarts and no liquidation. We stayed flat in the ARENA-10 futures on purpose, so there was never a margin call.
 
 *The P&L lines.*
 
-> On P&L, our broker's accounts rose 3.6 percent, but most of that came from a venue where it didn't trade at all. That's stock we already held, rising with the market. The trader's own trades lost about fifteen hundred dollars. So the result was mostly the market, not our trading.
+> The trader's own trades lost about 1,500 dollars, and the broker's made about 2,300. So the result was mostly the market, not our trading.
 
-## Clip 5. The tell model
-
-*The learned table.*
-
-> This is the tell model, retrained from scratch in about two seconds. The table is the whole model: for each tell size, and for whether the tell agrees with the desk's previous small trade, it says follow, fade, or no call.
-
-*The out-of-sample block.*
-
-> We trained it on sessions 0 to 139 and tested it on sessions 140 to 199, which it never saw. On those it called the move correctly 84.3 percent of the time. The two baselines from the course's starter file score 50.1 and 54.2. The worst test session was still 81.4 percent.
-
-## Clip 6. The news model
-
-*The practice-set table.*
-
-> This is our news scorer on the 1,000 practice headlines. It scores each one in about three hundredths of a millisecond. At our threshold of 0.3 it gets every directional headline right and trades none of the neutral ones. To be honest, that's partly because we tuned it on this same set; before tuning it was 93 percent. The bars were 65 percent right, and trading under 40 percent of the neutral ones.
-
-## Clip 7. The tests
+## Clip 8. The tests (~0:20)
 
 *The test results.*
 
-> Finally, the tests: all 420 pass, and GitHub runs them again on every push. These last ones check our message schemas. A message with zero quantity, a missing field, the wrong type, or an unknown message type is rejected before the bot acts on it.
+> All 420 tests pass, and GitHub runs them again on every push. These last ones check our message schemas: zero quantity, a missing field, the wrong type, or an unknown message is rejected before the bot acts on it.
 >
 > Next, Hannah walks through the code that makes these decisions.
