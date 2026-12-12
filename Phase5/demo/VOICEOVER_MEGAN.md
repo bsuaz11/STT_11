@@ -61,5 +61,4 @@
 *The test results.*
 
 > All 420 tests pass, and GitHub runs them again on every push. These last ones check our message schemas: zero quantity, a missing field, the wrong type, or an unknown message is rejected before the bot acts on it.
->
-> Next, Hannah walks through the code that makes these decisions.
+
