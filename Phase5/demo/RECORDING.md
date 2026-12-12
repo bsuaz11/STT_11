@@ -36,7 +36,7 @@ Everything below runs on this laptop only. Never run `make trader`, `make broker
 |---|---|
 | Bot starts and connects | 1, 2 (trader), 5 (broker) |
 | Decisions you can point at in the log | 1, 2 (tells and headlines), 5 (quotes, fills, toxic flow) |
-| A risk guard firing | 2 and 5 (kill switch by hand), 5 (position stop, toxic-flow widening), 3 (reject-storm guard on Dec 3), 1 (stale-feed guard) |
+| A risk guard firing | 2 and 5 (kill switch by hand), 5 (position stop, toxic-flow widening), 3 (reject-storm guard on Dec 3) |
 | P&L / position view | 2, 5 (monitor panel), 6, 7 (Dec 3 P&L) |
 | Futures: flat in ARENA10 | 7 |
 | Desk tells (model, split, out-of-sample vs baselines, live) | 1, 2, 4 |

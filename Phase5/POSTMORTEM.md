@@ -1,6 +1,6 @@
 # STT_11 — Season Postmortem
 
-Brett Suazo · Hannah Kong · Megan Maloney | Evidence: the official market tapes for weeks 2–8, the posted leaderboards, our seat logs for weeks 7, 8 and 10, and the official scoring code (`engine/exchange/scoring.py`). Finale numbers come from `Phase5/finale_report.py`; output in `Phase5/results/finale_dec3.txt`.
+Brett Suazo · Hannah Kong · Megan Maloney | Evidence: the official market tapes for weeks 2–8, the posted leaderboards, our seat logs for weeks 7, 8 and 10, and the official scoring code (`engine/exchange/scoring.py`). Finale numbers come from `Phase5/finale_report.py` (`Phase5/results/finale_dec3.txt`); the finale's replay evidence from `Phase5/replay_evidence_dec3.py` (`Phase5/results/replay_dec3.txt`).
 
 ## 1. Strategy
 
@@ -63,6 +63,16 @@ Brett Suazo · Hannah Kong · Megan Maloney | Evidence: the official market tape
 *Live:* the bot saw 19,013 tells, called 15,175 and traded 231, each in the called direction. Most were missed because of the starvation above, and 2,561 were skipped by our fee budget. The grader's rule is hidden from us, so we checked against our broker: the desk's 15–20-lot orders that hit its quotes 3–8 seconds after a call went the called way **210 of 311 times (68%)**, against 55% for following the tell's side. That beats the baseline but is well below 84%. The check is noisy, because one burst overlaps the next, but some of the gap may be real. The tells still lost about $2.2k: many of the exits were among the orders the price band rejected, and only 4 of 26 closed round trips made money.
 
 **News.** A phrase-and-word lexicon with negation handling, about 30 µs a headline. On the 1,000 practice headlines it was right on **93.1%** of directional ones before tuning; after tuning it scored 100%, but that is in-sample. *Live:* of 193 headlines it scored 144 as directional and 49 as neutral. We traded 35 directional ones, with our net order on the scored side **35 of 35** times, and only 2 of 49 neutral ones. On the student venues the price moved the scored way within two minutes **47 of 59** times (80%). Median reaction was 1 ms. The model was good; the bot around it was not.
+
+**Replay evidence.** We read the primary venue's official recording of the finale (13:10–14:26) with `scripts/replay_session.py`'s own loader and joined it to the trader's log. The tape's 31 trades by trader_1 match the log's 31 primary fills. Through the scenario events:
+
+- *News:* 14 headlines on the primary, 12 directional. Within two minutes the primary's price moved the scored way 9 of 12 times. We sent orders on 9, all on the scored side, and the tape shows each one fill; neither neutral headline was traded. Of the three we missed, Alphabet (14:10) arrived while the reject-storm kill switch was on, Microsoft (14:21) came after the 14:13 stall, and the log gives no reason for Meta (13:59).
+- *AAPL earnings (+8.2%, 13:29:58):* 13 buy orders went out within two minutes, none on the primary. They routed to the other venues, where AAPL was falling: the one-price bug in section 3.
+- *TSLA flash (−1.09%, 14:13:01):* the order that stalled the seat. The flash role proposed 3,393 TSLA buys by the end of the tape and sent none. Through the market-wide econ print (+3.3%, 14:16:34) it proposed 565 more and the seat sent nothing at all, so we missed the print.
+- *Five velocity halts:* zero orders into a halted symbol, zero `SYMBOL_HALTED` rejects.
+- *Desk tells:* 2,880 desk prints on the primary; the model judged 972 small ones and called 745. Only 3 were traded there, because the primary charged takers 400 bps; the tell trades ran on the student venues.
+
+Replaying the same tape into the current bot (`Phase5/demo/replay_dec3.py`, demo clip 1) reproduces the live news calls: Tesla +0.67 buy, Alphabet −0.33 sell, NVIDIA 0 no trade.
 
 **What the trader did on Dec 3**, by half hour:
 

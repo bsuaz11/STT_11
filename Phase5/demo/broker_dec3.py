@@ -28,6 +28,7 @@ from finale_report import (
     Marks,
     fills_pnl,
     load,
+    read_text,
 )
 
 ORDER = ("primary", "STT_11", "2026Autumn 3", "Group 8", "3-sigma")
@@ -38,7 +39,7 @@ def main(folder: pathlib.Path) -> None:
     tr = load(folder / "stt_11_trader_1.decisions.jsonl")
     live = [r for r in br if OPEN <= r["clock"] <= CLOSE]
     fills = [r for r in live if r["kind"] == "fill"]
-    log = [ln for ln in (folder / "stt_11_broker_1.log").read_text(errors="replace").splitlines()
+    log = [ln for ln in read_text(folder / "stt_11_broker_1.log").splitlines()
            if OPEN <= ln[:8] <= CLOSE]
     lines: list[str] = []
     say = lines.append

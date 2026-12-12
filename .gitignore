@@ -20,4 +20,6 @@ homework_8/results/oos_predictions.parquet
 
 # Week-9 history (~102 MB of Parquet; re-download from the course page)
 week9/
-Phase5/logs/
+# Dec 3 seat logs: the repo keeps the gzipped copies (the report scripts read either)
+Phase5/logs/**/*.jsonl
+Phase5/logs/**/*.log
