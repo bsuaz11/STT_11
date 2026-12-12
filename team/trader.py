@@ -74,6 +74,7 @@ from team.tells import AGG_SEC as TELL_AGG_SEC
 from team.tells import Tell, TellTracker
 from team.venues import (
     MAX_SECONDARY,
+    STALE_SEC,
     CombinedPortfolio,
     Route,
     VenueLink,
@@ -2142,6 +2143,15 @@ class TakerBot(_AdaptedTraderBot):
         prim.positions = dict(self.portfolio.positions)
         prim.halted = {s for s in prim.quotes if owner.halts.is_halted(s)}
         direct = Route("primary", sig.quantity, sig.price, sig.price, "primary")
+        q = prim.quotes.get(sig.symbol)
+        if (not self.links or pinned == "primary") and q is not None \
+                and time.monotonic() - q.at > STALE_SEC:
+            # The primary's book in this symbol has frozen while the socket
+            # stays up: the price was set off a stale touch. route() applies
+            # the same rule to the other venues; hold the order, don't guess.
+            logger.warning("Route: primary %s quote is %.0f s old (> %.0f s) — not sending",
+                           sig.symbol, time.monotonic() - q.at, STALE_SEC)
+            return None
         if not self.links or pinned == "primary":
             return direct                         # single venue: exactly as before
         if pinned is not None:                    # a tell / headline: the venue it came from

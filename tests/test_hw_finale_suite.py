@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 
 import pytest
 from shared.messages import PlaceOrder, Signal
@@ -252,7 +253,7 @@ def wired(bot):
         sent.append(msg)
     taker._send, taker._ws, taker._session_open = to_wire, object(), True
     taker._market = FakeMarket(AAPL=(299.9, 300.1))
-    bot.venue_primary.on_book("AAPL", [[299.9, 100]], [[300.1, 100]], 300.0, now=0.0)
+    bot.venue_primary.on_book("AAPL", [[299.9, 100]], [[300.1, 100]], 300.0, now=time.monotonic())
     return taker, sent
 
 

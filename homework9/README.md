@@ -9,12 +9,12 @@
 | 2. Kill switch | done | [team/trader.py](../team/trader.py) `_decide()`, [team/risk.py](../team/risk.py), [tests/test_hw_kill_switch.py](../tests/test_hw_kill_switch.py) |
 | 3. CI | done | [.github/workflows/checks.yml](../.github/workflows/checks.yml), [green run](https://github.com/bsuaz11/STT_11/actions/runs/49013356085) |
 | 4. Integrated offline run | done | [run_finale_session.py](run_finale_session.py), [artifacts/](../artifacts/) |
-| 5. Run-book | to do | |
+| 5. Run-book | done | [RUNBOOK.md](RUNBOOK.md), [tests/test_hw_runbook.py](../tests/test_hw_runbook.py) |
 | 6. Git flow | to do | |
 
 Run everything (no network): `make test`, or with coverage
 `PYTHONPATH=engine:. python -m pytest tests/ -q --cov=team --cov-fail-under=70`
-Result: **467 passed, 6 skipped; coverage on `team/` 81.7%**.
+Result (after Task 5): **477 passed, 6 skipped; coverage on `team/` 82.26%**.
 
 ---
 
@@ -132,3 +132,16 @@ Orders: 0 sent, 0 blocked by gate(), over 6000 on_tick calls. ML model: 0 calls 
 - **Where the risk layer is shown working under loss:** Task 2's simulator test, where the stop trips at −$101.78 and then stays silent.
 
 **`make test` / `make sim`:** both pass. Full output: [make_test_output.txt](make_test_output.txt) (**467 passed, 6 skipped**) and [make_sim_output.txt](make_sim_output.txt) (3,600-tick offline session, exit 0).
+
+---
+
+## 5. Run-book
+
+**[RUNBOOK.md](RUNBOOK.md)**: one page, two failures, each as symptom → diagnosis → action, with the exact log lines and operator commands.
+
+| Failure | Regression tests ([tests/test_hw_runbook.py](../tests/test_hw_runbook.py)) |
+|---|---|
+| "My bot disconnected" | `test_1a`: the real `TraderBot.run` reconnect loop against a fake socket that closes cleanly, closes abnormally, is unreachable and throws. It redials every time, rebuilds the book, re-reads the portfolio. `test_1b`: a reconnect storm trips the kill switch and it cools off by itself. `test_1c`: a silent feed stops orders until data returns. `test_1d` (×2): a restart restores open exit plans and ignores a stale state file. |
+| "The book disappeared / the price went stale" | `test_2a` (×5): a quote older than 5 s is never routed, and the order goes as soon as a fresh one arrives. Plus the finale suite's dead-book failure-injection test. |
+
+**A second bug found and fixed.** With a single venue, `TakerBot._route()` sent orders straight to the primary without checking the quote's age. An order priced off a **2-minute-old** quote reached the wire. The primary now gets the same 5 s rule (`STALE_SEC`) that `route()` applies to the other venues. With the fix removed, 3 of the `test_2a` cases fail.
