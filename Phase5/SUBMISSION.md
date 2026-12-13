@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/bsuaz11/STT_11/tree/season-2026-autumn (tag `season-2026-autumn`)
 
-**Demo recording:** **[LINK TO ADD]**
+**Demo recording:** https://www.capcut.com/sv2/ZP9a1d3c3mSL6-mw8WZ/ 
 
 ## Who did what
 
@@ -12,5 +12,5 @@
 
 ## Repository checks
 
-- A clean clone passes `make install && make test && make sim` (414 passed, 7 skipped); test and sim need no network.
+- A clean clone passes `make install && make test && make sim` (483 passed, 8 skipped); test and sim need no network.
 - No `.env` file and no team token in the history of any branch.

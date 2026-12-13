@@ -4,11 +4,11 @@ Brett Suazo · Hannah Kong · Megan Maloney | Evidence: the official market tape
 
 ## 1. Strategy
 
-**The firm.** In Phase 0 we bet that flow pays more steadily than direction. We split $1M as **$300k** for an exchange license (14 bps taker, 11 bps maker rebate, undercutting the 15/10 default), **$400k** for two broker desks ($300k + $100k) and **$300k** for three $100k trader seats. About 70% went to roles that earn from fees, spread and rebates whatever the market does; 30% went to directional trading.
+**The firm.** In Phase 0 we bet that flow pays more steadily than direction. We split $1M as **$300K** for an exchange license (14 bps taker, 11 bps maker rebate, undercutting the 15/10 default), **$400K** for two broker desks ($300k + $100k) and **$300K** for three $100k trader seats. About 70% went to roles that earn from fees, spread and rebates whatever the market does; 30% went to directional trading.
 
 **The edge we harvested** changed as the rules opened up. The broker quoted a skewed, volatility-scaled ladder and pulled its quotes around prints. The trader went from simple signals to event-gap trades on announced prints, flash fades, IPO bids at the top of the range sized to a small share of cash, and multi-venue routing with a lead-lag signal in week 8. For the finale we added a desk-tell model and a news scorer (section 5).
 
-**How the allocation worked out.** Badly, for two reasons. First, we never used the breadth we paid for. Trader 3 never traded, broker 2 traded only in session 3, and trader 2 only in sessions 2 and 6. From session 4 on, almost all our activity came from one trader seat (trader_1, running several roles) and one broker (broker_1). Second, we spent **$365k on upgrades** mid-season, more than the license itself, and neither upgrade was ever needed (section 3). We cannot value the license from our logs: they do not record our venue's fee income. In session 8 our own trader sent our venue one order.
+**How the allocation worked out.** Badly, for two reasons. First, we never used the breadth we paid for. Trader 3 never traded, broker 2 traded only in session 3, and trader 2 only in sessions 2 and 6. From session 4 on, almost all our activity came from one trader seat (trader_1, running several roles) and one broker (broker_1). Second, we spent **$365K on upgrades** mid-season, more than the license itself, and the two biggest ($325K in session 7) were never needed (section 3). We cannot value the license from our logs: they do not record our venue's fee income. In session 8 our own trader sent our venue one order.
 
 ## 2. Result, risk-adjusted
 
